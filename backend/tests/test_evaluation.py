@@ -1,4 +1,5 @@
 import uuid
+from types import SimpleNamespace
 import pytest
 from httpx import AsyncClient
 from unittest.mock import AsyncMock, patch
@@ -15,10 +16,10 @@ def test_heuristic_fallback_scoring():
         remote_preference="REMOTE",
         location_base="United States",
         skills=[
-            AsyncMock(name="Python", years_experience=10.0, proficiency_level="EXPERT"),
-            AsyncMock(name="FastAPI", years_experience=5.0, proficiency_level="EXPERT"),
-            AsyncMock(name="PostgreSQL", years_experience=8.0, proficiency_level="EXPERT"),
-            AsyncMock(name="Docker", years_experience=6.0, proficiency_level="ADVANCED"),
+            SimpleNamespace(name="Python", years_experience=10.0, proficiency_level="EXPERT"),
+            SimpleNamespace(name="FastAPI", years_experience=5.0, proficiency_level="EXPERT"),
+            SimpleNamespace(name="PostgreSQL", years_experience=8.0, proficiency_level="EXPERT"),
+            SimpleNamespace(name="Docker", years_experience=6.0, proficiency_level="ADVANCED"),
         ],
     )
 

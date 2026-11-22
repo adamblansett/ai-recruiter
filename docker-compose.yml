@@ -34,6 +34,7 @@ services:
   ai_engine:
     image: ollama/ollama:latest
     container_name: ai_recruiter_ai_engine
+    profiles: ["ai"]
     restart: unless-stopped
     ports:
       - "11434:11434"
@@ -61,6 +62,7 @@ services:
       - AI_PROVIDER_DEFAULT=builtin
       - OLLAMA_BASE_URL=http://ai_engine:11434
       - BUILTIN_MODEL_NAME=llama3.2:3b
+      - FRONTEND_BASE_URL=http://localhost:3000
     volumes:
       - ./backend:/app
       - uploads_data:/app/uploads
@@ -69,8 +71,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      ai_engine:
-        condition: service_started
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 10s

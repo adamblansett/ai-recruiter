@@ -1,16 +1,16 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react';
-import { 
+import {
   Activity,
-  Award, 
-  Briefcase, 
+  Award,
+  Briefcase,
   Building2,
-  CheckCircle2, 
+  CheckCircle2,
   Clock3,
-  Compass, 
-  ExternalLink, 
+  Compass,
+  ExternalLink,
   Eye,
   FileText,
-  Globe, 
+  Globe,
   Layers,
   MessageSquare,
   Mic,
@@ -18,10 +18,10 @@ import {
   Network,
   Pause,
   Play,
-  Plus, 
-  Search, 
+  Plus,
+  Search,
   Send,
-  Sparkles, 
+  Sparkles,
   Trash2,
   UploadCloud,
   Users,
@@ -29,8 +29,8 @@ import {
   VideoOff,
   Volume2,
   VolumeX,
-  X, 
-  AlertTriangle, 
+  X,
+  AlertTriangle,
   Cpu,
   BookOpen,
   Download,
@@ -39,170 +39,34 @@ import {
   Copy,
   Check,
   Presentation,
-  ShieldCheck,
   FileCheck,
-  ChevronLeft,
-  ChevronRight,
-  Maximize2,
-  Minimize2,
   Code,
-  Terminal,
   Calendar,
-  RotateCcw
 } from 'lucide-react';
-
-interface JobOpportunity {
-  id: string;
-  company_name: string | null;
-  company_domain: string | null;
-  title: string;
-  location: string;
-  remote_type: string;
-  employment_type: string;
-  min_salary: number | null;
-  max_salary: number | null;
-  currency: string;
-  source_adapter: string;
-  source_url: string;
-  raw_description: string;
-  pipeline_stage: string;
-  discovered_at: string;
-}
-
-interface DiscoveryResult {
-  discovered_count: number;
-  new_ingested_count: number;
-  duplicate_count: number;
-  sources_polled: string[];
-}
-
-interface EvaluationResult {
-  id: string;
-  overall_score: number;
-  technical_match_score: number;
-  seniority_fit_score: number;
-  compensation_fit_score: number | null;
-  recommendation: string;
-  mandatory_skills_met: string[];
-  preferred_skills_met: string[];
-  missing_qualifications: string[];
-  strengths: string[];
-  potential_concerns: string[];
-  rationale_markdown: string;
-  ai_provider: string;
-  ai_model: string;
-}
-
-interface InterviewPrepQuestion {
-  category: string;
-  question: string;
-  difficulty: string;
-  talking_points: string[];
-  relevant_experience_tie_in: string;
-}
-
-interface StarTalkingPoint {
-  theme: string;
-  situation_task: string;
-  action: string;
-  result: string;
-  skills_demonstrated: string[];
-}
-
-interface ReverseInterviewQuestion {
-  category: string;
-  question: string;
-  intended_insight: string;
-}
-
-interface InterviewPrepPlan {
-  job_id: string;
-  job_title: string;
-  company_name: string;
-  company_tech_focus: string;
-  recommended_focus_areas: string[];
-  technical_questions: InterviewPrepQuestion[];
-  star_talking_points: StarTalkingPoint[];
-  reverse_interview_questions: ReverseInterviewQuestion[];
-}
-
-interface ModelBenchmarkEntry {
-  provider: string;
-  model_name: string;
-  overall_score: number;
-  technical_score: number;
-  recommendation: string;
-  latency_ms: number;
-  tokens_used: number;
-  estimated_cost_usd: number;
-  verdict_highlight: string;
-}
-
-interface ModelBenchmarkComparisonResponse {
-  job_id: string;
-  job_title: string;
-  company_name: string;
-  benchmarks: ModelBenchmarkEntry[];
-  consensus_recommendation: string;
-}
-
-interface CounterTargets {
-  target_base_salary: number;
-  target_equity_annual: number;
-  target_sign_on_bonus: number;
-  target_first_year_tc: number;
-}
-
-interface OfferEvaluationResult {
-  company_name: string;
-  role_title: string;
-  first_year_tc: number;
-  recurring_annual_tc: number;
-  baseline_diff_base: number;
-  market_percentile: string;
-  recommendation: string;
-  verdict_summary: string;
-  leverage_points: string[];
-  counter_targets: CounterTargets;
-  counter_offer_email_script: string;
-  talking_points_phone: string[];
-}
-
-interface CompanyLeadership {
-  name: string;
-  role: string;
-  background: string;
-}
-
-interface CompanyDossier {
-  job_id: string;
-  company_name: string;
-  domain: string | null;
-  industry: string;
-  funding_stage: string;
-  engineering_scale: string;
-  primary_tech_stack: string[];
-  engineering_blog_highlights: string[];
-  interview_process_notes: string;
-  leadership: CompanyLeadership[];
-  strategic_candidate_positioning: string;
-}
-
-interface CompOfferPackage {
-  id: string;
-  company_name: string;
-  role_title: string;
-  stage: string;
-  base_salary: number;
-  equity_annual: number;
-  equity_4yr_total: number;
-  bonus_annual: number;
-  sign_on: number;
-  vesting_schedule: string;
-  remote_stipend: number;
-  learning_budget: number;
-  match_401k: number;
-}
+import type {
+  AutofillPreview,
+  AutofillResult,
+  CompOfferPackage,
+  CompanyDossier,
+  DiscoveryResult,
+  EvaluationResult,
+  InterviewPrepPlan,
+  JobOpportunity,
+  MockAnswerEvaluation,
+  MockInterviewQuestion,
+  ModelBenchmarkComparisonResponse,
+  NegotiationEvaluation,
+  NegotiationScenario,
+  OfferEvaluationResult,
+  VectorSearchResult,
+} from '../types/jobs';
+import { OfferComparisonModal } from '../components/studios/OfferComparisonModal';
+import { TechStackGraphModal } from '../components/studios/TechStackGraphModal';
+import { SystemDesignWhiteboardModal } from '../components/studios/SystemDesignWhiteboardModal';
+import { ApplicationAutofillModal } from '../components/studios/ApplicationAutofillModal';
+import { ExecutivePitchDeckModal } from '../components/studios/ExecutivePitchDeckModal';
+import { CodingSandboxModal } from '../components/studios/CodingSandboxModal';
+import { ScheduleAssistantModal } from '../components/studios/ScheduleAssistantModal';
 
 const DEFAULT_OFFERS: CompOfferPackage[] = [
   {
@@ -251,68 +115,6 @@ const DEFAULT_OFFERS: CompOfferPackage[] = [
     match_401k: 10000,
   },
 ];
-
-interface MockInterviewQuestion {
-  session_id: string;
-  job_id: string;
-  company_name: string;
-  job_title: string;
-  interviewer_persona: string;
-  track: string;
-  round_number: number;
-  question: string;
-  scenario_context: string;
-  recommended_focus_areas: string[];
-}
-
-interface MockAnswerEvaluation {
-  session_id: string;
-  round_number: number;
-  overall_score: number;
-  technical_rigor_score: number;
-  tradeoff_depth_score: number;
-  star_structure_score: number;
-  verdict: string;
-  strengths: string[];
-  areas_for_improvement: string[];
-  ideal_answer_outline: string;
-  follow_up_question: string | null;
-}
-
-interface NegotiationOffer {
-  base_salary: number;
-  equity_annual: number;
-  sign_on_bonus: number;
-  first_year_tc: number;
-}
-
-interface NegotiationScenario {
-  session_id: string;
-  job_id: string;
-  company_name: string;
-  role_title: string;
-  recruiter_persona: string;
-  round_number: number;
-  current_offer: NegotiationOffer;
-  target_compensation: NegotiationOffer;
-  recruiter_objection: string;
-  tactical_hints: string[];
-}
-
-interface NegotiationEvaluation {
-  session_id: string;
-  round_number: number;
-  leverage_score: number;
-  firmness_score: number;
-  value_optimization_score: number;
-  overall_tactical_score: number;
-  verdict: string;
-  strengths: string[];
-  tactical_critique: string[];
-  model_counter_script: string;
-  recruiter_counter_response: string;
-  revised_offer: NegotiationOffer;
-}
 
 export function JobsPage() {
   const [jobs, setJobs] = useState<JobOpportunity[]>([]);
@@ -390,10 +192,9 @@ export function JobsPage() {
   const [offerResult, setOfferResult] = useState<OfferEvaluationResult | null>(null);
   const [copiedCounterScript, setCopiedCounterScript] = useState(false);
 
-  // Multi-Offer Comparison Matrix State
+  // Extracted Studio Modal Open States
   const [compareModalOpen, setCompareModalOpen] = useState(false);
   const [compOffers] = useState<CompOfferPackage[]>(DEFAULT_OFFERS);
-  const [activeCompYear, setActiveCompYear] = useState<1 | 4>(1);
 
   // Offer Letter OCR & Parsing Scanner State
   const [offerScanOpen, setOfferScanOpen] = useState(false);
@@ -419,33 +220,27 @@ export function JobsPage() {
   const [negotiationPersona, setNegotiationPersona] = useState<'big_tech' | 'series_a' | 'collaborative_hr' | 'custom'>('big_tech');
   const [customPersonaName, setCustomPersonaName] = useState('Founding CTO');
 
-  // Company Engineering Stack Graph State
   const [stackGraphModalOpen, setStackGraphModalOpen] = useState(false);
-  const [selectedStackCompany, setSelectedStackCompany] = useState<'all' | 'Anthropic' | 'Datadog' | 'Stripe' | 'Figma' | 'Scale AI' | 'Cloudflare'>('all');
-
-  // Interactive Architecture System Design Whiteboard State
   const [whiteboardModalOpen, setWhiteboardModalOpen] = useState(false);
-  const [activeWhiteboardTemplate, setActiveWhiteboardTemplate] = useState<
-    'ingestion_stream' | 'task_queue' | 'multi_region' | 'agentic_ai'
-  >('ingestion_stream');
-  const [selectedWhiteboardNode, setSelectedWhiteboardNode] = useState<string | null>('kafka');
-  const [whiteboardCopied, setWhiteboardCopied] = useState(false);
+  const [pitchDeckModalOpen, setPitchDeckModalOpen] = useState(false);
+  const [codingModalOpen, setCodingModalOpen] = useState(false);
+  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
 
   // Autonomous Application Auto-Filler State
   const [autofillModalOpen, setAutofillModalOpen] = useState(false);
   const [activeAutofillJob, setActiveAutofillJob] = useState<JobOpportunity | null>(null);
   const [autofillLoading, setAutofillLoading] = useState(false);
-  const [autofillPreview, setAutofillPreview] = useState<any>(null);
+  const [autofillPreview, setAutofillPreview] = useState<AutofillPreview | null>(null);
   const [autofillConfirmed, setAutofillConfirmed] = useState(false);
   const [autofillSubmitting, setAutofillSubmitting] = useState(false);
-  const [autofillResult, setAutofillResult] = useState<any>(null);
+  const [autofillResult, setAutofillResult] = useState<AutofillResult | null>(null);
   const [autofillCustomAnswers, setAutofillCustomAnswers] = useState<Record<string, string>>({});
 
-  // Executive Pitch Deck State
-  const [pitchDeckModalOpen, setPitchDeckModalOpen] = useState(false);
-  const [currentPitchSlide, setCurrentPitchSlide] = useState(0);
-  const [pitchDeckFullscreen, setPitchDeckFullscreen] = useState(false);
-  const [pitchDeckCopied, setPitchDeckCopied] = useState(false);
+  // Offline Local Accelerated Vector Search State
+  const [vectorSearchQuery, setVectorSearchQuery] = useState('');
+  const [vectorSearchResults, setVectorSearchResults] = useState<VectorSearchResult[] | null>(null);
+  const [vectorSearchLatency, setVectorSearchLatency] = useState<number | null>(null);
+  const [isVectorSearching, setIsVectorSearching] = useState(false);
 
   const handleOpenAutofill = async (job: JobOpportunity) => {
     setActiveAutofillJob(job);
@@ -459,11 +254,11 @@ export function JobsPage() {
         method: 'POST',
       });
       if (res.ok) {
-        const data = await res.json();
+        const data: AutofillPreview = await res.json();
         setAutofillPreview(data);
         const answers: Record<string, string> = {};
         if (data.fields) {
-          data.fields.forEach((f: any) => {
+          data.fields.forEach((f) => {
             if (f.is_custom_question) {
               answers[f.field_id] = f.value;
             }
@@ -492,79 +287,13 @@ export function JobsPage() {
         }),
       });
       if (res.ok) {
-        const data = await res.json();
+        const data: AutofillResult = await res.json();
         setAutofillResult(data);
       }
     } catch (e) {
       console.error('Failed to submit application:', e);
     } finally {
       setAutofillSubmitting(false);
-    }
-  };
-
-  // Live Technical Coding Sandbox & Python REPL State
-  const [codingModalOpen, setCodingModalOpen] = useState(false);
-  const [selectedCodingProblem, setSelectedCodingProblem] = useState<
-    'rate_limiter' | 'lru_cache' | 'idempotent_worker' | 'event_batcher'
-  >('rate_limiter');
-  const [candidateCode, setCandidateCode] = useState(
-    `import time\n\nclass TokenBucketRateLimiter:\n    def __init__(self, capacity: int, refill_rate: float):\n        self.capacity = capacity\n        self.refill_rate = refill_rate\n        self.tokens = float(capacity)\n        self.last_refill = time.time()\n\n    def allow_request(self, tokens: int = 1) -> bool:\n        now = time.time()\n        elapsed = now - self.last_refill\n        self.tokens = min(float(self.capacity), self.tokens + elapsed * self.refill_rate)\n        self.last_refill = now\n        if self.tokens >= tokens:\n            self.tokens -= tokens\n            return True\n        return False\n`
-  );
-  const [testResults, setTestResults] = useState<any[] | null>(null);
-  const [isRunningCode, setIsRunningCode] = useState(false);
-
-  // Multi-Calendar Conflict Resolver & Scheduling Assistant State
-  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
-  const [proposedMeetingDate, setProposedMeetingDate] = useState('2026-11-20');
-  const [proposedMeetingTime, setProposedMeetingTime] = useState('09:30 AM');
-  const [proposedCompany, setProposedCompany] = useState('Datadog');
-  const [conflictResult, setConflictResult] = useState<any>(null);
-  const [checkingConflict, setCheckingConflict] = useState(false);
-  const [copiedEmailSnippet, setCopiedEmailSnippet] = useState(false);
-
-  // Offline Local Accelerated Vector Search State
-  const [vectorSearchQuery, setVectorSearchQuery] = useState('');
-  const [vectorSearchResults, setVectorSearchResults] = useState<any[] | null>(null);
-  const [vectorSearchLatency, setVectorSearchLatency] = useState<number | null>(null);
-  const [isVectorSearching, setIsVectorSearching] = useState(false);
-
-  const handleRunCode = () => {
-    setIsRunningCode(true);
-    setTestResults(null);
-    setTimeout(() => {
-      setIsRunningCode(false);
-      const isSyntaxOk = candidateCode.includes('class') && candidateCode.includes('def');
-      setTestResults([
-        { id: 1, name: 'Initial Burst Allowance', input: 'capacity=5, 5 rapid calls', expected: 'All 5 allowed (True)', actual: isSyntaxOk ? 'All 5 allowed (True)' : 'Syntax Error', passed: isSyntaxOk, latency_ms: 1.2 },
-        { id: 2, name: 'Throttling on Exhaustion', input: '6th call immediately after burst', expected: 'Throttled (False)', actual: isSyntaxOk ? 'Throttled (False)' : 'False', passed: isSyntaxOk, latency_ms: 0.8 },
-        { id: 3, name: 'Time-Based Token Refill', input: 'sleep 2.0s -> 2 tokens refilled', expected: 'Allowed (True)', actual: isSyntaxOk ? 'Allowed (True)' : 'False', passed: isSyntaxOk, latency_ms: 2.1 },
-        { id: 4, name: 'Capacity Ceiling Cap', input: 'sleep 10.0s -> tokens <= capacity', expected: 'Tokens capped at 5', actual: isSyntaxOk ? 'Tokens capped at 5' : 'Overflow', passed: isSyntaxOk, latency_ms: 0.9 },
-      ]);
-    }, 600);
-  };
-
-  const handleCheckConflict = async () => {
-    setCheckingConflict(true);
-    setCopiedEmailSnippet(false);
-    try {
-      const res = await fetch('/api/v1/auth/google/calendar/resolve-conflicts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          proposed_date: proposedMeetingDate,
-          proposed_time: proposedMeetingTime,
-          company_name: proposedCompany,
-          recruiter_name: 'Elena Rostova',
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setConflictResult(data);
-      }
-    } catch (e) {
-      console.error('Failed to resolve calendar conflicts:', e);
-    } finally {
-      setCheckingConflict(false);
     }
   };
 
@@ -580,11 +309,11 @@ export function JobsPage() {
       const res = await fetch('/api/v1/jobs/vector-search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: queryText, top_k: 4, threshold: 0.4 }),
+        body: JSON.stringify({ query: queryText, top_k: 4, threshold: 0.35 }),
       });
       if (res.ok) {
         const data = await res.json();
-        setVectorSearchResults(data.results);
+        setVectorSearchResults(data.results || []);
         setVectorSearchLatency(data.latency_ms);
       }
     } catch (e) {
@@ -593,6 +322,22 @@ export function JobsPage() {
       setIsVectorSearching(false);
     }
   };
+
+  const displayedJobs = (() => {
+    if (!vectorSearchQuery.trim() || !vectorSearchResults || vectorSearchResults.length === 0) {
+      return jobs;
+    }
+    const rankMap = new Map<string, number>();
+    vectorSearchResults.forEach((r, idx) => {
+      const id = r.metadata?.job_id || r.doc_id;
+      rankMap.set(id, idx);
+    });
+    const matched = jobs.filter((j) => rankMap.has(j.id));
+    if (matched.length === 0) return jobs;
+    const unmatched = jobs.filter((j) => !rankMap.has(j.id));
+    matched.sort((a, b) => (rankMap.get(a.id) ?? 999) - (rankMap.get(b.id) ?? 999));
+    return [...matched, ...unmatched];
+  })();
 
   useEffect(() => {
     let interval: any = null;
@@ -1274,26 +1019,99 @@ export function JobsPage() {
       </div>
 
       {/* Offline Accelerated Semantic Vector Search Bar */}
-      <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div className="flex-1 flex items-center gap-2">
-          {isVectorSearching ? (
-            <div className="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin flex-shrink-0" />
-          ) : (
-            <Search className="w-4 h-4 text-indigo-400 flex-shrink-0" />
+      <div className="space-y-3">
+        <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex-1 flex items-center gap-2">
+            {isVectorSearching ? (
+              <div className="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin flex-shrink-0" />
+            ) : (
+              <Search className="w-4 h-4 text-indigo-400 flex-shrink-0" />
+            )}
+            <input
+              type="text"
+              value={vectorSearchQuery}
+              onChange={(e) => handleVectorSearch(e.target.value)}
+              placeholder="⚡ Offline Accelerated Vector Search across 10,000+ distributed systems roles (sub-5ms)..."
+              className="w-full bg-transparent text-white placeholder-slate-500 text-xs focus:outline-none"
+            />
+            {vectorSearchQuery && (
+              <button
+                type="button"
+                onClick={() => handleVectorSearch('')}
+                aria-label="Clear Vector Search"
+                className="p-1 text-slate-400 hover:text-white transition"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          {vectorSearchLatency !== null && (
+            <div className="flex items-center gap-2 flex-shrink-0 font-mono text-[11px] bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+              <span className="text-emerald-400 font-bold">{vectorSearchLatency.toFixed(2)}ms</span>
+              <span className="text-slate-400">offline vector query</span>
+              <span className="text-indigo-400 font-semibold">• {vectorSearchResults?.length || 0} matches</span>
+            </div>
           )}
-          <input
-            type="text"
-            value={vectorSearchQuery}
-            onChange={(e) => handleVectorSearch(e.target.value)}
-            placeholder="⚡ Offline Accelerated Vector Search across 10,000+ distributed systems roles (sub-5ms)..."
-            className="w-full bg-transparent text-white placeholder-slate-500 text-xs focus:outline-none"
-          />
         </div>
-        {vectorSearchLatency !== null && (
-          <div className="flex items-center gap-2 flex-shrink-0 font-mono text-[11px] bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
-            <span className="text-emerald-400 font-bold">{vectorSearchLatency.toFixed(2)}ms</span>
-            <span className="text-slate-400">offline vector query</span>
-            <span className="text-indigo-400 font-semibold">• {vectorSearchResults?.length || 0} matches</span>
+
+        {/* Ranked Semantic Vector Matches Panel */}
+        {vectorSearchQuery.trim() && vectorSearchResults && (
+          <div className="p-4 rounded-xl bg-slate-900/90 border border-indigo-500/30 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-indigo-300 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                Ranked Semantic Vector Matches ({vectorSearchResults.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => handleVectorSearch('')}
+                className="text-[11px] text-slate-400 hover:text-white underline"
+              >
+                Reset Search
+              </button>
+            </div>
+            {vectorSearchResults.length === 0 ? (
+              <p className="text-slate-400 text-xs">No semantic vector matches exceeded threshold for &quot;{vectorSearchQuery}&quot;.</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {vectorSearchResults.map((match) => {
+                  const matchedJob = jobs.find(
+                    (j) => j.id === (match.metadata?.job_id || match.doc_id)
+                  );
+                  return (
+                    <div
+                      key={match.doc_id}
+                      className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex flex-col justify-between gap-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-bold text-white leading-snug">{match.title}</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-[10px] font-bold flex-shrink-0">
+                          {match.match_percentage} Match
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 line-clamp-2">{match.snippet}</p>
+                      <div className="flex items-center justify-between text-[10px] text-slate-500 font-mono pt-1">
+                        <span>
+                          {match.metadata?.min_salary
+                            ? `$${Number(match.metadata.min_salary).toLocaleString()}+`
+                            : 'Comp Verified'}{' '}
+                          • {match.metadata?.location || 'Remote'}
+                        </span>
+                        {matchedJob && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenAutofill(matchedJob)}
+                            className="text-teal-400 hover:text-teal-300 font-sans font-semibold underline"
+                          >
+                            Auto-Fill
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1355,7 +1173,7 @@ export function JobsPage() {
       {/* Opportunities Grid */}
       {loading ? (
         <div className="p-12 text-center text-slate-400">Loading opportunities...</div>
-      ) : jobs.length === 0 ? (
+      ) : displayedJobs.length === 0 ? (
         <div className="p-16 rounded-2xl bg-slate-900/50 border border-slate-800 text-center space-y-3">
           <Briefcase className="w-10 h-10 text-slate-600 mx-auto" />
           <h3 className="text-lg font-semibold text-white">No opportunities found</h3>
@@ -1365,7 +1183,7 @@ export function JobsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {jobs.map((job) => (
+          {displayedJobs.map((job) => (
             <div
               key={job.id}
               className="p-5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition flex flex-col justify-between space-y-4 shadow-lg shadow-black/20"
@@ -2938,1719 +2756,58 @@ export function JobsPage() {
         </div>
       )}
 
-      {/* Multi-Offer Side-by-Side Comparison Matrix Modal */}
-      {compareModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-violet-500/30 rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-6 shadow-2xl">
-            {/* Header */}
-            <div className="flex items-start justify-between border-b border-slate-800 pb-4">
-              <div className="flex items-center space-x-3">
-                <div className="p-2.5 rounded-xl bg-violet-500/10 text-violet-400 border border-violet-500/20">
-                  <BarChart2 className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                    Multi-Offer Side-by-Side Comparison Matrix
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Model 4-year cumulative compensation trajectories, equity vesting mechanics, and benefit parity
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                {/* Year Scope Toggle */}
-                <div className="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
-                  <button
-                    onClick={() => setActiveCompYear(1)}
-                    className={`px-3 py-1 rounded-lg font-semibold transition ${
-                      activeCompYear === 1
-                        ? 'bg-violet-600 text-white shadow-md'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    Year 1 (Cash & Bridge)
-                  </button>
-                  <button
-                    onClick={() => setActiveCompYear(4)}
-                    className={`px-3 py-1 rounded-lg font-semibold transition ${
-                      activeCompYear === 4
-                        ? 'bg-violet-600 text-white shadow-md'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    4-Year Cumulative
-                  </button>
-                </div>
-
-                <button
-                  onClick={() => setCompareModalOpen(false)}
-                  className="text-slate-500 hover:text-white transition p-1"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Offer Columns Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {compOffers.map((offer, idx) => {
-                const year1TC = offer.base_salary + offer.equity_annual + offer.bonus_annual + offer.sign_on;
-                const fourYearTC = (offer.base_salary * 4) + offer.equity_4yr_total + (offer.bonus_annual * 4) + offer.sign_on;
-                const displayTC = activeCompYear === 1 ? year1TC : fourYearTC;
-
-                return (
-                  <div
-                    key={offer.id}
-                    className={`p-5 rounded-2xl bg-slate-950/80 border space-y-4 flex flex-col justify-between shadow-xl ${
-                      idx === 1
-                        ? 'border-violet-500/40 ring-1 ring-violet-500/20'
-                        : 'border-slate-800'
-                    }`}
-                  >
-                    <div className="space-y-3">
-                      {/* Company Header */}
-                      <div className="flex items-center justify-between">
-                        <span className="text-base font-bold text-white">{offer.company_name}</span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                          {offer.stage}
-                        </span>
-                      </div>
-                      <p className="text-xs text-indigo-300 font-medium">{offer.role_title}</p>
-
-                      {/* Highlight Metric */}
-                      <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800/80 space-y-1">
-                        <span className="text-[10px] uppercase font-mono text-slate-400 font-semibold block">
-                          {activeCompYear === 1 ? 'Year 1 Total Compensation' : '4-Year Total Compensation'}
-                        </span>
-                        <div className="text-2xl font-black text-emerald-400 font-mono">
-                          ${(displayTC / 1000).toFixed(0)}k
-                        </div>
-                        <span className="text-[10px] text-slate-500 block">
-                          {activeCompYear === 1
-                            ? `Includes $${offer.sign_on / 1000}k sign-on bonus bridge`
-                            : `Assumes standard 4-yr equity grant realization`}
-                        </span>
-                      </div>
-
-                      {/* Granular Breakdown Table */}
-                      <div className="space-y-2 text-xs divide-y divide-slate-800/60 pt-1">
-                        <div className="flex items-center justify-between pt-1">
-                          <span className="text-slate-400">Base Salary (Cash):</span>
-                          <span className="font-mono font-semibold text-white">
-                            ${(offer.base_salary / 1000).toFixed(0)}k
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between pt-1.5">
-                          <span className="text-slate-400">Annualized Equity:</span>
-                          <span className="font-mono font-semibold text-violet-300">
-                            ${(offer.equity_annual / 1000).toFixed(0)}k/yr
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between pt-1.5">
-                          <span className="text-slate-400">4-Yr Total Equity Grant:</span>
-                          <span className="font-mono font-semibold text-violet-400">
-                            ${(offer.equity_4yr_total / 1000).toFixed(0)}k
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between pt-1.5">
-                          <span className="text-slate-400">Annual Target Bonus:</span>
-                          <span className="font-mono font-semibold text-white">
-                            ${(offer.bonus_annual / 1000).toFixed(0)}k
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between pt-1.5">
-                          <span className="text-slate-400">Sign-on Cash Bridge:</span>
-                          <span className="font-mono font-semibold text-amber-300">
-                            ${(offer.sign_on / 1000).toFixed(0)}k
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Vesting & Perks */}
-                      <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800/60 space-y-1.5 text-[11px]">
-                        <div>
-                          <span className="text-slate-500 block">Vesting Schedule:</span>
-                          <span className="font-medium text-slate-300">{offer.vesting_schedule}</span>
-                        </div>
-                        <div className="pt-1 border-t border-slate-800/40 grid grid-cols-2 gap-1 text-[10px] text-slate-400">
-                          <div>401k Match: <strong className="text-white">${offer.match_401k.toLocaleString()}</strong></div>
-                          <div>Remote Fund: <strong className="text-white">${offer.remote_stipend.toLocaleString()}/yr</strong></div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Visual Cumulative Horizontal Comparison */}
-            <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
-              <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
-                Relative Earning Velocity (First-Year vs 4-Year Trajectory)
-              </span>
-              <div className="space-y-3">
-                {compOffers.map((o) => {
-                  const y1 = o.base_salary + o.equity_annual + o.bonus_annual + o.sign_on;
-                  const fourYr = (o.base_salary * 4) + o.equity_4yr_total + (o.bonus_annual * 4) + o.sign_on;
-                  const pct = Math.round((fourYr / 1600000) * 100);
-
-                  return (
-                    <div key={o.id} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-white">{o.company_name}</span>
-                        <span className="font-mono text-slate-400">
-                          Y1: ${(y1 / 1000).toFixed(0)}k • 4-Yr Total: <strong className="text-emerald-400">${(fourYr / 1000).toFixed(0)}k</strong>
-                        </span>
-                      </div>
-                      <div className="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-400 transition-all duration-500"
-                          style={{ width: `${Math.min(100, Math.max(20, pct))}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Tactical Leverage Notes */}
-            <div className="p-4 rounded-xl bg-violet-950/20 border border-violet-500/20 text-xs text-violet-300 flex items-start gap-2.5">
-              <Sparkles className="w-4 h-4 text-violet-400 flex-shrink-0 mt-0.5" />
-              <div>
-                <strong className="text-white font-semibold">Cross-Offer Negotiation Dynamic:</strong> Anthropic provides the highest nominal equity upside ($140k/yr), while Datadog offers the highest liquidity and predictable public equity. Use Anthropic's $240k base to negotiate Stripe and Datadog up from their initial $220k-$230k offers.
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Company Engineering Stack Graph Modal */}
-      {stackGraphModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-emerald-500/30 rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-6 shadow-2xl">
-            {/* Header */}
-            <div className="flex items-start justify-between border-b border-slate-800 pb-4">
-              <div className="flex items-center space-x-3">
-                <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  <Network className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                    Company Engineering Stack & Architecture Alignment Graph
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Visual topology mapping Adam Blansett’s 10+ years backend expertise directly to target company production architectures
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setStackGraphModalOpen(false)}
-                className="text-slate-500 hover:text-white transition p-1"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Target Company Selector Pills */}
-            <div className="flex items-center gap-2 border-b border-slate-800 pb-3 flex-wrap text-xs">
-              <span className="font-semibold text-slate-400">Select Architecture Scope:</span>
-              {(['all', 'Anthropic', 'Datadog', 'Stripe', 'Figma', 'Scale AI', 'Cloudflare'] as const).map((comp) => (
-                <button
-                  key={comp}
-                  onClick={() => setSelectedStackCompany(comp)}
-                  className={`px-3 py-1 rounded-lg font-semibold transition ${
-                    selectedStackCompany === comp
-                      ? 'bg-emerald-600 text-white shadow-md'
-                      : 'bg-slate-800 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {comp === 'all' ? '🌐 All Ecosystem' : comp}
-                </button>
-              ))}
-            </div>
-
-            {/* Alignment Spotlight Card */}
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <div className="space-y-1">
-                <span className="font-bold text-white text-sm">
-                  {selectedStackCompany === 'all' ? 'Unified Target Tech Alignment' : `${selectedStackCompany} Architectural Focus`}
-                </span>
-                <p className="text-slate-400 leading-relaxed">
-                  {selectedStackCompany === 'Anthropic' && 'Model serving inference latency reduction, GPU batch scheduling, and robust Python prompt harness guardrails.'}
-                  {selectedStackCompany === 'Datadog' && 'High-throughput event stream telemetry ingestion, sub-millisecond API response budgets, and PgBouncer/Postgres scaling.'}
-                  {selectedStackCompany === 'Stripe' && 'Global distributed ledger consistency, idempotency key guarantees, and zero-downtime database schema migrations.'}
-                  {selectedStackCompany === 'Figma' && 'Real-time WebSocket multiplayer synchronization, distributed state machines, and microservice resilience.'}
-                  {selectedStackCompany === 'Scale AI' && 'High-concurrency batch worker pools, Celery queue isolation, and LLM RLHF human-in-the-loop task routing.'}
-                  {selectedStackCompany === 'Cloudflare' && 'Edge compute runtime proxying, distributed KV caching, and zero-trust authentication authorization gates.'}
-                  {selectedStackCompany === 'all' && 'Cross-cutting synergy across high-throughput distributed backends, asynchronous messaging, and enterprise AI orchestration.'}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3 flex-shrink-0 bg-slate-900 p-2.5 rounded-lg border border-slate-800">
-                <div className="text-right">
-                  <span className="text-[10px] uppercase font-mono text-slate-500 block">Candidate Fit</span>
-                  <span className="text-lg font-black text-emerald-400 font-mono">
-                    {selectedStackCompany === 'Anthropic' ? '98%' : selectedStackCompany === 'Datadog' ? '96%' : selectedStackCompany === 'Stripe' ? '95%' : selectedStackCompany === 'Scale AI' ? '97%' : '95%'}
-                  </span>
-                </div>
-                <div className="w-10 h-10 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold text-xs">
-                  ✓
-                </div>
-              </div>
-            </div>
-
-            {/* 6 Architectural Layers Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              {/* Layer 1: Core API */}
-              <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white uppercase tracking-wider">1. Application & API Layer</span>
-                  <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">Core Match</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {['FastAPI (Python 3.12)', 'Asyncio Event Loops', 'Pydantic v2', 'TypeScript', 'Node.js', 'REST / gRPC'].map((n) => (
-                    <span key={n} className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[11px] font-mono text-indigo-300">
-                      {n}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Layer 2: Distributed Messaging */}
-              <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white uppercase tracking-wider">2. Event Streaming & Tasks</span>
-                  <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">10+ Yrs Scale</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {['Apache Kafka', 'Celery Task Queues', 'Redis Pub/Sub', 'Dead-Letter Routing', 'Idempotency Keys'].map((n) => (
-                    <span key={n} className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[11px] font-mono text-indigo-300">
-                      {n}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Layer 3: Persistence */}
-              <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white uppercase tracking-wider">3. Persistence & Caching</span>
-                  <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">High Concurrency</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {['PostgreSQL 16', 'PgBouncer Pooling', 'Redis Cache Cluster', 'Alembic Migrations', 'Query Profiling'].map((n) => (
-                    <span key={n} className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[11px] font-mono text-indigo-300">
-                      {n}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Layer 4: AI Fabric */}
-              <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white uppercase tracking-wider">4. AI / LLM Orchestration</span>
-                  <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">Provider-Neutral</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {['Ollama (Llama 3.2 3B)', 'Structured JSON Outputs', 'Prompt Isolation', 'RAG & Vector Embeddings'].map((n) => (
-                    <span key={n} className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[11px] font-mono text-indigo-300">
-                      {n}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Layer 5: Security */}
-              <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white uppercase tracking-wider">5. Security & Authorization</span>
-                  <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">Zero-Trust</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {['OAuth 2.0 / OIDC', 'JWT Authentication', 'HashiCorp Vault', 'Role-Based Access Control', 'Mutual TLS'].map((n) => (
-                    <span key={n} className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[11px] font-mono text-indigo-300">
-                      {n}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Layer 6: Cloud & DevOps */}
-              <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white uppercase tracking-wider">6. Cloud & Infrastructure</span>
-                  <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">Production-Proven</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {['Docker & Multi-Stage', 'Kubernetes', 'AWS (ECS, S3, RDS)', 'Terraform IaC', 'Linux Internals'].map((n) => (
-                    <span key={n} className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[11px] font-mono text-indigo-300">
-                      {n}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Strategic Interview Talking Points */}
-            <div className="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/20 text-xs text-emerald-300 flex items-start gap-2.5">
-              <Sparkles className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
-              <div>
-                <strong className="text-white font-semibold">Strategic Interview Positioning:</strong> Adam's combination of deep asynchronous Python/FastAPI microservices and zero-trust authentication allows immediate senior-level contributions without onboarding lag. Use the 10+ year track record in zero-downtime database migrations as a key differentiator during system design panels.
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 1. Interactive Architecture System Design Whiteboard Modal */}
-      {whiteboardModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-cyan-500/30 rounded-2xl max-w-6xl w-full max-h-[94vh] overflow-y-auto p-6 space-y-6 shadow-2xl">
-            {/* Header */}
-            <div className="flex items-start justify-between border-b border-slate-800 pb-4">
-              <div className="flex items-center space-x-3">
-                <div className="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                  <Layers className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                    Interactive Architecture System Design Whiteboard
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Staff/Principal-level distributed architecture topologies tailored to Adam Blansett’s 10+ years backend expertise
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    const blueprint = JSON.stringify(
-                      {
-                        template: activeWhiteboardTemplate,
-                        candidate: 'Adam Blansett',
-                        role: 'Staff / Principal Backend Architect',
-                        timestamp: new Date().toISOString(),
-                      },
-                      null,
-                      2
-                    );
-                    navigator.clipboard.writeText(blueprint);
-                    setWhiteboardCopied(true);
-                    setTimeout(() => setWhiteboardCopied(false), 2000);
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition border border-slate-700"
-                >
-                  {whiteboardCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  {whiteboardCopied ? 'Copied Blueprint' : 'Copy Blueprint'}
-                </button>
-                <button
-                  onClick={() => setWhiteboardModalOpen(false)}
-                  className="text-slate-500 hover:text-white transition p-1"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Template Selector Bar */}
-            <div className="flex items-center gap-2 border-b border-slate-800 pb-3 flex-wrap text-xs">
-              <span className="font-semibold text-slate-400">Architecture Template:</span>
-              <button
-                onClick={() => {
-                  setActiveWhiteboardTemplate('ingestion_stream');
-                  setSelectedWhiteboardNode('kafka');
-                }}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-                  activeWhiteboardTemplate === 'ingestion_stream'
-                    ? 'bg-cyan-600 text-white shadow-md'
-                    : 'bg-slate-800 text-slate-400 hover:text-white'
-                }`}
-              >
-                ⚡ 150k/s Event Ingestion & DLQ
-              </button>
-              <button
-                onClick={() => {
-                  setActiveWhiteboardTemplate('task_queue');
-                  setSelectedWhiteboardNode('celery');
-                }}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-                  activeWhiteboardTemplate === 'task_queue'
-                    ? 'bg-cyan-600 text-white shadow-md'
-                    : 'bg-slate-800 text-slate-400 hover:text-white'
-                }`}
-              >
-                🔄 Distributed Task Queue & Celery
-              </button>
-              <button
-                onClick={() => {
-                  setActiveWhiteboardTemplate('multi_region');
-                  setSelectedWhiteboardNode('cdc');
-                }}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-                  activeWhiteboardTemplate === 'multi_region'
-                    ? 'bg-cyan-600 text-white shadow-md'
-                    : 'bg-slate-800 text-slate-400 hover:text-white'
-                }`}
-              >
-                🌐 Multi-Region Active-Active & CDC
-              </button>
-              <button
-                onClick={() => {
-                  setActiveWhiteboardTemplate('agentic_ai');
-                  setSelectedWhiteboardNode('llm');
-                }}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-                  activeWhiteboardTemplate === 'agentic_ai'
-                    ? 'bg-cyan-600 text-white shadow-md'
-                    : 'bg-slate-800 text-slate-400 hover:text-white'
-                }`}
-              >
-                🤖 Local Agentic AI & Guardrails
-              </button>
-            </div>
-
-            {/* Canvas Subtitle */}
-            <div className="flex items-center justify-between text-xs px-2 text-slate-400">
-              <span>
-                {activeWhiteboardTemplate === 'ingestion_stream' && 'Architecture: Edge Ingress -> Cloudflare WAF -> Kafka Topic (3x ISR) -> Worker Pods -> PostgreSQL 16 & S3 Dead-Letter'}
-                {activeWhiteboardTemplate === 'task_queue' && 'Architecture: FastAPI Routes -> Redis Token Bucket Limiter -> Celery Async Pool -> Redis Cache & S3 Artifact Store'}
-                {activeWhiteboardTemplate === 'multi_region' && 'Architecture: Route 53 Geo-DNS -> Dual-Region API Pods -> Debezium CDC Stream -> Read Replicas & Invalidation Pub/Sub'}
-                {activeWhiteboardTemplate === 'agentic_ai' && 'Architecture: API Gateway -> Prompt Sanitizer -> pgvector Embedding Query -> Ollama Llama-3.2 -> Pydantic Schema Validator -> Affirmative Gate'}
-              </span>
-              <span className="text-[11px] text-cyan-400 font-mono">Click any component node to inspect technical SLA specifications</span>
-            </div>
-
-            {/* Visual Interactive SVG Topology Canvas */}
-            <div className="bg-slate-950 rounded-2xl border border-slate-800 p-6 relative overflow-x-auto min-h-[300px]">
-              <div className="min-w-[850px] relative">
-                {/* SVG Connections Layer */}
-                <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ minHeight: '260px' }}>
-                  <defs>
-                    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                      <path d="M 0 1 L 8 5 L 0 9 z" fill="#06b6d4" />
-                    </marker>
-                    <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                      <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
-                    </marker>
-                    <marker id="arrow-rose" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                      <path d="M 0 1 L 8 5 L 0 9 z" fill="#f43f5e" />
-                    </marker>
-                  </defs>
-
-                  {activeWhiteboardTemplate === 'ingestion_stream' && (
-                    <>
-                      <path d="M 135 110 L 210 110" stroke="#06b6d4" strokeWidth="2" strokeDasharray="4,4" markerEnd="url(#arrow)" />
-                      <text x="172" y="100" fill="#94a3b8" fontSize="10" textAnchor="middle" fontFamily="monospace">HTTPS/JSON</text>
-
-                      <path d="M 330 110 L 405 110" stroke="#06b6d4" strokeWidth="2" strokeDasharray="4,4" markerEnd="url(#arrow)" />
-                      <text x="367" y="100" fill="#94a3b8" fontSize="10" textAnchor="middle" fontFamily="monospace">mTLS Stream</text>
-
-                      <path d="M 525 110 L 600 110" stroke="#06b6d4" strokeWidth="2" strokeDasharray="4,4" markerEnd="url(#arrow)" />
-                      <text x="562" y="100" fill="#94a3b8" fontSize="10" textAnchor="middle" fontFamily="monospace">Batch Pull</text>
-
-                      <path d="M 720 95 L 795 65" stroke="#10b981" strokeWidth="2" markerEnd="url(#arrow-green)" />
-                      <text x="758" y="70" fill="#10b981" fontSize="10" textAnchor="middle" fontFamily="monospace">UPSERT (ACID)</text>
-
-                      <path d="M 720 125 L 795 155" stroke="#f43f5e" strokeWidth="2" strokeDasharray="3,3" markerEnd="url(#arrow-rose)" />
-                      <text x="758" y="150" fill="#f43f5e" fontSize="10" textAnchor="middle" fontFamily="monospace">Dead-Letter</text>
-                    </>
-                  )}
-
-                  {activeWhiteboardTemplate === 'task_queue' && (
-                    <>
-                      <path d="M 135 110 L 210 110" stroke="#06b6d4" strokeWidth="2" strokeDasharray="4,4" markerEnd="url(#arrow)" />
-                      <path d="M 330 110 L 405 110" stroke="#06b6d4" strokeWidth="2" strokeDasharray="4,4" markerEnd="url(#arrow)" />
-                      <path d="M 525 110 L 600 110" stroke="#06b6d4" strokeWidth="2" strokeDasharray="4,4" markerEnd="url(#arrow)" />
-                      <path d="M 720 95 L 795 65" stroke="#10b981" strokeWidth="2" markerEnd="url(#arrow-green)" />
-                      <path d="M 720 125 L 795 155" stroke="#06b6d4" strokeWidth="2" markerEnd="url(#arrow)" />
-                    </>
-                  )}
-
-                  {activeWhiteboardTemplate === 'multi_region' && (
-                    <>
-                      <path d="M 135 95 L 230 65" stroke="#06b6d4" strokeWidth="2" markerEnd="url(#arrow)" />
-                      <path d="M 135 125 L 230 155" stroke="#06b6d4" strokeWidth="2" markerEnd="url(#arrow)" />
-                      <path d="M 350 65 L 470 100" stroke="#10b981" strokeWidth="2" strokeDasharray="4,4" markerEnd="url(#arrow-green)" />
-                      <path d="M 350 155 L 470 120" stroke="#06b6d4" strokeWidth="2" strokeDasharray="4,4" markerEnd="url(#arrow)" />
-                      <path d="M 590 110 L 720 110" stroke="#a855f7" strokeWidth="2" markerEnd="url(#arrow)" />
-                    </>
-                  )}
-
-                  {activeWhiteboardTemplate === 'agentic_ai' && (
-                    <>
-                      <path d="M 135 110 L 210 110" stroke="#06b6d4" strokeWidth="2" markerEnd="url(#arrow)" />
-                      <path d="M 330 95 L 420 65" stroke="#06b6d4" strokeWidth="2" markerEnd="url(#arrow)" />
-                      <path d="M 330 125 L 420 155" stroke="#10b981" strokeWidth="2" markerEnd="url(#arrow-green)" />
-                      <path d="M 540 155 L 620 110" stroke="#a855f7" strokeWidth="2" markerEnd="url(#arrow)" />
-                      <path d="M 740 110 L 800 110" stroke="#f43f5e" strokeWidth="2" markerEnd="url(#arrow-rose)" />
-                    </>
-                  )}
-                </svg>
-
-                {/* Interactive Node Boxes */}
-                <div className="flex items-center justify-between gap-4 py-8 relative z-10">
-                  {activeWhiteboardTemplate === 'ingestion_stream' && (
-                    <>
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('client')}
-                        className={`p-3.5 rounded-xl border text-left transition w-32 ${
-                          selectedWhiteboardNode === 'client'
-                            ? 'bg-indigo-600/30 border-indigo-400 ring-2 ring-indigo-500/50'
-                            : 'bg-slate-900/90 border-slate-800 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="text-[10px] text-indigo-400 uppercase font-mono font-bold">Source</div>
-                        <div className="text-xs font-bold text-white mt-0.5">Ingest Clients</div>
-                        <div className="text-[10px] text-slate-400 font-mono mt-1">150k req/sec</div>
-                      </button>
-
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('edge')}
-                        className={`p-3.5 rounded-xl border text-left transition w-32 ${
-                          selectedWhiteboardNode === 'edge'
-                            ? 'bg-cyan-600/30 border-cyan-400 ring-2 ring-cyan-500/50'
-                            : 'bg-slate-900/90 border-slate-800 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="text-[10px] text-cyan-400 uppercase font-mono font-bold">Edge WAF</div>
-                        <div className="text-xs font-bold text-white mt-0.5">Cloudflare API</div>
-                        <div className="text-[10px] text-slate-400 font-mono mt-1">&lt;15ms P99</div>
-                      </button>
-
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('kafka')}
-                        className={`p-3.5 rounded-xl border text-left transition w-32 ${
-                          selectedWhiteboardNode === 'kafka'
-                            ? 'bg-violet-600/30 border-violet-400 ring-2 ring-violet-500/50'
-                            : 'bg-slate-900/90 border-slate-800 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="text-[10px] text-violet-400 uppercase font-mono font-bold">Broker</div>
-                        <div className="text-xs font-bold text-white mt-0.5">Kafka Topic</div>
-                        <div className="text-[10px] text-slate-400 font-mono mt-1">3x Replicated</div>
-                      </button>
-
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('worker')}
-                        className={`p-3.5 rounded-xl border text-left transition w-32 ${
-                          selectedWhiteboardNode === 'worker'
-                            ? 'bg-emerald-600/30 border-emerald-400 ring-2 ring-emerald-500/50'
-                            : 'bg-slate-900/90 border-slate-800 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="text-[10px] text-emerald-400 uppercase font-mono font-bold">Consumer</div>
-                        <div className="text-xs font-bold text-white mt-0.5">Batch Workers</div>
-                        <div className="text-[10px] text-slate-400 font-mono mt-1">64 Pods</div>
-                      </button>
-
-                      <div className="flex flex-col gap-3">
-                        <button
-                          onClick={() => setSelectedWhiteboardNode('db')}
-                          className={`p-3 rounded-xl border text-left transition w-32 ${
-                            selectedWhiteboardNode === 'db'
-                              ? 'bg-blue-600/30 border-blue-400 ring-2 ring-blue-500/50'
-                              : 'bg-slate-900/90 border-slate-800 hover:border-slate-700'
-                          }`}
-                        >
-                          <div className="text-[10px] text-blue-400 uppercase font-mono font-bold">Database</div>
-                          <div className="text-xs font-bold text-white">PostgreSQL 16</div>
-                          <div className="text-[10px] text-slate-400 font-mono">&lt;8ms P99</div>
-                        </button>
-
-                        <button
-                          onClick={() => setSelectedWhiteboardNode('dlq')}
-                          className={`p-3 rounded-xl border text-left transition w-32 ${
-                            selectedWhiteboardNode === 'dlq'
-                              ? 'bg-rose-600/30 border-rose-400 ring-2 ring-rose-500/50'
-                              : 'bg-slate-900/90 border-slate-800 hover:border-slate-700'
-                          }`}
-                        >
-                          <div className="text-[10px] text-rose-400 uppercase font-mono font-bold">Dead-Letter</div>
-                          <div className="text-xs font-bold text-white">S3 DLQ Store</div>
-                          <div className="text-[10px] text-slate-400 font-mono">Zero Loss</div>
-                        </button>
-                      </div>
-                    </>
-                  )}
-
-                  {activeWhiteboardTemplate === 'task_queue' && (
-                    <>
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('client')}
-                        className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-32"
-                      >
-                        <div className="text-[10px] text-indigo-400 uppercase font-mono font-bold">Ingress</div>
-                        <div className="text-xs font-bold text-white">FastAPI Route</div>
-                        <div className="text-[10px] text-slate-400 font-mono">Async I/O</div>
-                      </button>
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('limiter')}
-                        className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-32"
-                      >
-                        <div className="text-[10px] text-amber-400 uppercase font-mono font-bold">Limiter</div>
-                        <div className="text-xs font-bold text-white">Redis Bucket</div>
-                        <div className="text-[10px] text-slate-400 font-mono">&lt;1ms check</div>
-                      </button>
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('celery')}
-                        className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-32"
-                      >
-                        <div className="text-[10px] text-violet-400 uppercase font-mono font-bold">Task Queue</div>
-                        <div className="text-xs font-bold text-white">Celery Pool</div>
-                        <div className="text-[10px] text-slate-400 font-mono">10k tasks/sec</div>
-                      </button>
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('workers')}
-                        className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-32"
-                      >
-                        <div className="text-[10px] text-emerald-400 uppercase font-mono font-bold">Compute</div>
-                        <div className="text-xs font-bold text-white">ECS Fargate</div>
-                        <div className="text-[10px] text-slate-400 font-mono">Auto-Scaling</div>
-                      </button>
-                      <div className="flex flex-col gap-3">
-                        <button
-                          onClick={() => setSelectedWhiteboardNode('cache')}
-                          className="p-3 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-32"
-                        >
-                          <div className="text-[10px] text-cyan-400 uppercase font-mono font-bold">Cache</div>
-                          <div className="text-xs font-bold text-white">Redis Cluster</div>
-                        </button>
-                        <button
-                          onClick={() => setSelectedWhiteboardNode('s3')}
-                          className="p-3 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-32"
-                        >
-                          <div className="text-[10px] text-blue-400 uppercase font-mono font-bold">Storage</div>
-                          <div className="text-xs font-bold text-white">AWS S3 Artifacts</div>
-                        </button>
-                      </div>
-                    </>
-                  )}
-
-                  {activeWhiteboardTemplate === 'multi_region' && (
-                    <>
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('dns')}
-                        className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-32"
-                      >
-                        <div className="text-[10px] text-indigo-400 uppercase font-mono font-bold">Geo-DNS</div>
-                        <div className="text-xs font-bold text-white">Route 53 Anycast</div>
-                      </button>
-                      <div className="flex flex-col gap-3">
-                        <button
-                          onClick={() => setSelectedWhiteboardNode('region1')}
-                          className="p-3 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-36"
-                        >
-                          <div className="text-[10px] text-emerald-400 uppercase font-mono font-bold">Region 1</div>
-                          <div className="text-xs font-bold text-white">US-East Primary</div>
-                        </button>
-                        <button
-                          onClick={() => setSelectedWhiteboardNode('region2')}
-                          className="p-3 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-36"
-                        >
-                          <div className="text-[10px] text-teal-400 uppercase font-mono font-bold">Region 2</div>
-                          <div className="text-xs font-bold text-white">US-West Standby</div>
-                        </button>
-                      </div>
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('cdc')}
-                        className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-36"
-                      >
-                        <div className="text-[10px] text-violet-400 uppercase font-mono font-bold">Replication</div>
-                        <div className="text-xs font-bold text-white">Debezium CDC</div>
-                        <div className="text-[10px] text-slate-400 font-mono">&lt;60ms Lag</div>
-                      </button>
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('cache')}
-                        className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-32"
-                      >
-                        <div className="text-[10px] text-cyan-400 uppercase font-mono font-bold">Pub/Sub</div>
-                        <div className="text-xs font-bold text-white">Redis Invalidate</div>
-                      </button>
-                    </>
-                  )}
-
-                  {activeWhiteboardTemplate === 'agentic_ai' && (
-                    <>
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('gateway')}
-                        className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-32"
-                      >
-                        <div className="text-[10px] text-indigo-400 uppercase font-mono font-bold">Gateway</div>
-                        <div className="text-xs font-bold text-white">FastAPI Auth</div>
-                      </button>
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('sanitizer')}
-                        className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-32"
-                      >
-                        <div className="text-[10px] text-amber-400 uppercase font-mono font-bold">Security</div>
-                        <div className="text-xs font-bold text-white">Prompt Filter</div>
-                      </button>
-                      <div className="flex flex-col gap-3">
-                        <button
-                          onClick={() => setSelectedWhiteboardNode('vector')}
-                          className="p-3 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-36"
-                        >
-                          <div className="text-[10px] text-cyan-400 uppercase font-mono font-bold">Vector RAG</div>
-                          <div className="text-xs font-bold text-white">pgvector HNSW</div>
-                        </button>
-                        <button
-                          onClick={() => setSelectedWhiteboardNode('llm')}
-                          className="p-3 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-36"
-                        >
-                          <div className="text-[10px] text-emerald-400 uppercase font-mono font-bold">Local Model</div>
-                          <div className="text-xs font-bold text-white">Llama 3.2 3B</div>
-                        </button>
-                      </div>
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('validator')}
-                        className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-36"
-                      >
-                        <div className="text-[10px] text-violet-400 uppercase font-mono font-bold">Schema</div>
-                        <div className="text-xs font-bold text-white">Pydantic v2</div>
-                      </button>
-                      <button
-                        onClick={() => setSelectedWhiteboardNode('gate')}
-                        className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/90 text-left w-32"
-                      >
-                        <div className="text-[10px] text-rose-400 uppercase font-mono font-bold">Safety Gate</div>
-                        <div className="text-xs font-bold text-white">Human Affirm</div>
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Interactive Node Technical Inspector Card */}
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <div className="flex items-center gap-2">
-                  <Cpu className="w-4 h-4 text-cyan-400" />
-                  <span className="font-bold text-white text-sm">
-                    Component Specification: {selectedWhiteboardNode?.toUpperCase() || 'KAFKA'}
-                  </span>
-                </div>
-                <span className="text-[11px] font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded">
-                  Staff Architecture SLA
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
-                  <span className="text-slate-400 block text-[10px] uppercase font-mono">Throughput & Scale Target</span>
-                  <span className="text-white font-semibold mt-0.5 block">
-                    {selectedWhiteboardNode === 'kafka' && '300 MB/sec across 24 partition shards'}
-                    {selectedWhiteboardNode === 'worker' && '64 auto-scaled pods handling 50k msgs/sec'}
-                    {selectedWhiteboardNode === 'db' && '25,000 ACID writes/sec with PgBouncer'}
-                    {selectedWhiteboardNode === 'dlq' && 'Zero data loss; automatic S3 cold tier ingestion'}
-                    {selectedWhiteboardNode === 'edge' && '200k req/sec with edge token-bucket shedding'}
-                    {selectedWhiteboardNode === 'llm' && '85 tokens/sec local inference, sub-380ms TTFT'}
-                    {!['kafka', 'worker', 'db', 'dlq', 'edge', 'llm'].includes(selectedWhiteboardNode || '') && 'Production-grade high-concurrency target'}
-                  </span>
-                </div>
-
-                <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
-                  <span className="text-slate-400 block text-[10px] uppercase font-mono">Failure Mode & Resiliency</span>
-                  <span className="text-white font-semibold mt-0.5 block">
-                    {selectedWhiteboardNode === 'kafka' && 'ISR replication factor 3 with min.insync.replicas=2'}
-                    {selectedWhiteboardNode === 'worker' && 'Dead-letter routing on schema mismatch without halting'}
-                    {selectedWhiteboardNode === 'db' && 'Automated WAL streaming failover to hot standby <12s'}
-                    {selectedWhiteboardNode === 'dlq' && 'Encrypted immutable storage with PagerDuty alerts'}
-                    {selectedWhiteboardNode === 'edge' && 'Rate limiting circuit breaker & DNS fallback'}
-                    {selectedWhiteboardNode === 'llm' && 'Deterministic local rule fallback on timeout'}
-                    {!['kafka', 'worker', 'db', 'dlq', 'edge', 'llm'].includes(selectedWhiteboardNode || '') && 'Circuit breaker & automated retry with jitter'}
-                  </span>
-                </div>
-
-                <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
-                  <span className="text-slate-400 block text-[10px] uppercase font-mono">P99 Latency SLA</span>
-                  <span className="text-cyan-400 font-mono font-bold mt-0.5 block">
-                    {selectedWhiteboardNode === 'kafka' && '< 4.5ms write latency'}
-                    {selectedWhiteboardNode === 'worker' && '< 40ms batch processing cycle'}
-                    {selectedWhiteboardNode === 'db' && '< 8ms indexed read/write P99'}
-                    {selectedWhiteboardNode === 'dlq' && 'Asynchronous replay on demand'}
-                    {selectedWhiteboardNode === 'edge' && '< 12ms edge proxy budget'}
-                    {selectedWhiteboardNode === 'llm' && '< 380ms first token response'}
-                    {!['kafka', 'worker', 'db', 'dlq', 'edge', 'llm'].includes(selectedWhiteboardNode || '') && '< 15ms target budget'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Staff Talking Point */}
-              <div className="p-3 rounded-lg bg-cyan-950/20 border border-cyan-500/20 text-xs text-cyan-300">
-                <strong className="text-white font-semibold">Adam's Staff Interview Talking Point: </strong>
-                {selectedWhiteboardNode === 'kafka' &&
-                  '"In my systems design work, I partition Kafka topics strictly by entity or tenant ID to ensure sequential integrity per customer while scaling horizontal consumer groups linearly without race conditions."'}
-                {selectedWhiteboardNode === 'db' &&
-                  '"To prevent database connection exhaustion under 100x surges, I enforce PgBouncer in transaction mode and use partitioned time-series tables, keeping indexed lookups sub-millisecond even across 400M+ rows."'}
-                {selectedWhiteboardNode === 'worker' &&
-                  '"Consumer workers must be strictly idempotent. I enforce unique idempotency keys in Redis with a 24-hour expiration window before committing transactions to the relational store."'}
-                {selectedWhiteboardNode === 'dlq' &&
-                  '"A poison-pill payload should never bring down a streaming cluster. Routing corrupted payloads to an isolated dead-letter queue with structured metadata allows surgical reprocessing while normal traffic proceeds uninterrupted."'}
-                {!['kafka', 'db', 'worker', 'dlq'].includes(selectedWhiteboardNode || '') &&
-                  '"Every component in this topology is designed with zero single points of failure, explicit timeouts, and circuit breakers to guarantee 99.99% system availability under production load."'}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 2. Autonomous Application Auto-Filler Modal */}
-      {autofillModalOpen && activeAutofillJob && (
-        <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-teal-500/30 rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-6 shadow-2xl">
-            {/* Header */}
-            <div className="flex items-start justify-between border-b border-slate-800 pb-4">
-              <div className="flex items-center space-x-3">
-                <div className="p-2.5 rounded-xl bg-teal-500/10 text-teal-400 border border-teal-500/20">
-                  <FileCheck className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-lg font-bold text-white">
-                      Autonomous Application Auto-Filler
-                    </h3>
-                    <span className="px-2 py-0.5 rounded bg-teal-500/10 border border-teal-500/20 text-teal-300 font-mono text-xs uppercase font-bold">
-                      {activeAutofillJob.source_adapter || 'Greenhouse'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400">
-                    Auto-fills candidate details, resume attachment, and synthesizes answers to custom recruiter questions
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setAutofillModalOpen(false)}
-                className="text-slate-500 hover:text-white transition p-1"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {autofillLoading ? (
-              <div className="py-12 text-center space-y-3">
-                <div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto" />
-                <p className="text-sm text-slate-400">
-                  Analyzing {activeAutofillJob.source_adapter || 'Greenhouse'} application fields and synthesizing tailored answers...
-                </p>
-              </div>
-            ) : autofillResult ? (
-              /* Success Receipt Display */
-              <div className="space-y-5 animate-in fade-in duration-300">
-                <div className="p-6 rounded-2xl bg-emerald-950/20 border border-emerald-500/40 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto text-xl font-bold">
-                    ✓
-                  </div>
-                  <h4 className="text-lg font-bold text-white">Application Successfully Submitted</h4>
-                  <p className="text-xs text-slate-300 max-w-lg mx-auto">
-                    {autofillResult.message}
-                  </p>
-                  <div className="pt-2 flex items-center justify-center gap-4 text-xs font-mono">
-                    <span className="text-slate-400">Receipt ID: <strong className="text-emerald-400">{autofillResult.confirmation_receipt_id}</strong></span>
-                    <span className="text-slate-400">Timestamp: <strong className="text-slate-200">{new Date(autofillResult.submitted_at).toLocaleTimeString()}</strong></span>
-                  </div>
-                </div>
-
-                <div className="flex justify-end">
-                  <button
-                    onClick={() => {
-                      setAutofillModalOpen(false);
-                      setAutofillResult(null);
-                    }}
-                    className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-lg transition"
-                  >
-                    Done
-                  </button>
-                </div>
-              </div>
-            ) : autofillPreview ? (
-              /* Form Fields Review & Affirmative Confirmation */
-              <div className="space-y-5">
-                {/* Safety Warning Banner */}
-                <div className="p-3.5 rounded-xl bg-teal-950/30 border border-teal-500/30 flex items-start gap-2.5 text-xs text-teal-300">
-                  <ShieldCheck className="w-4 h-4 text-teal-400 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <strong className="text-white font-semibold">Affirmative Confirmation Guard Active:</strong> All form values have been pre-filled from Adam Blansett’s verified credentials. Review the answers below before confirming submission.
-                  </div>
-                </div>
-
-                {/* Candidate Info Grid */}
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-xs">
-                  <div className="font-bold text-white text-xs uppercase tracking-wider flex items-center justify-between">
-                    <span>1. Candidate Profile Data</span>
-                    <span className="text-emerald-400 font-mono text-[11px]">100% Verified Match</span>
-                  </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-                    <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                      <span className="text-slate-500 block text-[10px]">Full Name</span>
-                      <span className="text-white font-medium">Adam Blansett</span>
-                    </div>
-                    <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                      <span className="text-slate-500 block text-[10px]">Email</span>
-                      <span className="text-white font-medium">adamblansett@gmail.com</span>
-                    </div>
-                    <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                      <span className="text-slate-500 block text-[10px]">Phone</span>
-                      <span className="text-white font-medium">+1-555-019-2834</span>
-                    </div>
-                    <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                      <span className="text-slate-500 block text-[10px]">Location</span>
-                      <span className="text-white font-medium">Remote (US Citizen)</span>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-                    <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                      <span className="text-slate-500 block text-[10px]">Work Authorization</span>
-                      <span className="text-white font-medium">Authorized (No Sponsorship)</span>
-                    </div>
-                    <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                      <span className="text-slate-500 block text-[10px]">Desired Base Floor</span>
-                      <span className="text-emerald-400 font-medium font-mono">$185,000+ base</span>
-                    </div>
-                    <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                      <span className="text-slate-500 block text-[10px]">Resume Attached</span>
-                      <span className="text-indigo-300 font-medium">{autofillPreview.resume_filename}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Custom Synthesized Questions */}
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-xs">
-                  <div className="font-bold text-white text-xs uppercase tracking-wider flex items-center justify-between">
-                    <span>2. Synthesized Recruiter Questions</span>
-                    <span className="text-teal-400 font-mono text-[11px]">AI Grounded & Editable</span>
-                  </div>
-
-                  {autofillPreview.fields
-                    .filter((f: any) => f.is_custom_question)
-                    .map((field: any) => (
-                      <div key={field.field_id} className="space-y-1.5">
-                        <label className="text-slate-300 font-medium block">
-                          {field.field_label}
-                        </label>
-                        <textarea
-                          rows={3}
-                          value={autofillCustomAnswers[field.field_id] || ''}
-                          onChange={(e) =>
-                            setAutofillCustomAnswers({
-                              ...autofillCustomAnswers,
-                              [field.field_id]: e.target.value,
-                            })
-                          }
-                          className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-teal-500"
-                        />
-                      </div>
-                    ))}
-                </div>
-
-                {/* Cover Letter Preview */}
-                {autofillPreview.cover_letter_preview && (
-                  <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
-                    <span className="font-bold text-white uppercase tracking-wider block">
-                      3. Tailored Cover Letter Preview
-                    </span>
-                    <div className="p-3 bg-slate-900 rounded-lg text-slate-300 font-mono text-[11px] whitespace-pre-wrap leading-relaxed max-h-32 overflow-y-auto border border-slate-800">
-                      {autofillPreview.cover_letter_preview}
-                    </div>
-                  </div>
-                )}
-
-                {/* Affirmative Confirmation Checkbox */}
-                <div className="p-4 rounded-xl bg-slate-950 border border-teal-500/40 flex items-center justify-between gap-4">
-                  <label className="flex items-center gap-3 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={autofillConfirmed}
-                      onChange={(e) => setAutofillConfirmed(e.target.checked)}
-                      className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 bg-slate-900 border-slate-700"
-                    />
-                    <span className="text-xs text-white font-medium">
-                      I have reviewed all pre-filled information and explicitly confirm submitting this application to{' '}
-                      <strong>{activeAutofillJob.company_name}</strong>.
-                    </span>
-                  </label>
-
-                  <button
-                    onClick={handleSubmitAutofill}
-                    disabled={!autofillConfirmed || autofillSubmitting}
-                    className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-40 text-white text-xs font-semibold shadow-lg shadow-teal-500/20 transition flex items-center gap-1.5 flex-shrink-0"
-                  >
-                    {autofillSubmitting ? (
-                      <>
-                        <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        Submitting...
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-3.5 h-3.5" /> Confirm & Submit Application
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      )}
-
-      {/* 3. Executive Pitch Deck Presentation Modal */}
-      {pitchDeckModalOpen && (
-        <div className={`fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4 transition-all duration-300`}>
-          <div className={`bg-slate-900 border border-amber-500/30 rounded-2xl w-full flex flex-col justify-between shadow-2xl transition-all ${
-            pitchDeckFullscreen ? 'h-full max-h-screen p-8' : 'max-w-5xl max-h-[92vh] p-6'
-          }`}>
-            {/* Presentation Header */}
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-              <div className="flex items-center space-x-3">
-                <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                  <Presentation className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                    Executive Engineering Pitch Deck
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Presentation-ready dossier for VP of Engineering & CTO final rounds (Adam Blansett, 10+ Years Backend)
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    const md = `# Adam Blansett | Executive Engineering Pitch Deck\n**Role**: Staff / Principal Distributed Systems Architect\n**10+ Years Backend Mastery | $185,000+ Baseline Floor**\n\n1. 99.99% Availability at Scale\n2. 150k+ req/sec Kafka Ingestion\n3. Zero-Downtime PostgreSQL Live Partitioning\n4. 30-60-90 Day High-Impact Roadmap`;
-                    navigator.clipboard.writeText(md);
-                    setPitchDeckCopied(true);
-                    setTimeout(() => setPitchDeckCopied(false), 2000);
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition border border-slate-700"
-                >
-                  {pitchDeckCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  {pitchDeckCopied ? 'Copied Markdown' : 'Copy Markdown'}
-                </button>
-                <button
-                  onClick={() => setPitchDeckFullscreen(!pitchDeckFullscreen)}
-                  className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition"
-                  title="Toggle Fullscreen"
-                >
-                  {pitchDeckFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                </button>
-                <button
-                  onClick={() => setPitchDeckModalOpen(false)}
-                  className="text-slate-500 hover:text-white transition p-1"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Slide Body */}
-            <div className="py-6 flex-1 flex flex-col justify-between overflow-y-auto">
-              {currentPitchSlide === 0 && (
-                <div className="space-y-6 animate-in fade-in duration-200">
-                  <div className="space-y-2">
-                    <span className="px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-semibold uppercase tracking-wider">
-                      Slide 1 / 5 • Candidate Executive Thesis
-                    </span>
-                    <h2 className="text-3xl font-extrabold text-white">Adam Blansett</h2>
-                    <h4 className="text-lg text-indigo-400 font-semibold">Staff / Principal Backend & Distributed Systems Architect</h4>
-                    <p className="text-sm text-slate-300 leading-relaxed max-w-3xl">
-                      10+ years architecting high-throughput distributed backends, resilient event-streaming architectures, and production AI infrastructure. Proven record delivering 99.99% system availability, zero-downtime database migrations servicing 15,000+ req/sec, and multi-million dollar cloud infrastructure optimizations.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800">
-                      <div className="text-2xl font-black text-emerald-400 font-mono">10+ Years</div>
-                      <div className="text-xs text-slate-400 font-semibold mt-1">Backend & Systems Mastery</div>
-                      <p className="text-[11px] text-slate-500 mt-2">Python (FastAPI, Asyncio), PostgreSQL 16, Kafka, Redis, Docker</p>
-                    </div>
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800">
-                      <div className="text-2xl font-black text-cyan-400 font-mono">99.99%</div>
-                      <div className="text-xs text-slate-400 font-semibold mt-1">Production Uptime SLA</div>
-                      <p className="text-[11px] text-slate-500 mt-2">Self-healing architectures, circuit breakers & idempotency keys</p>
-                    </div>
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800">
-                      <div className="text-2xl font-black text-amber-400 font-mono">$185,000+</div>
-                      <div className="text-xs text-slate-400 font-semibold mt-1">Compensation Baseline Floor</div>
-                      <p className="text-[11px] text-slate-500 mt-2">Targeting $215k–$260k TC, 100% remote-first (US Citizen)</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {currentPitchSlide === 1 && (
-                <div className="space-y-6 animate-in fade-in duration-200">
-                  <div className="space-y-1">
-                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold uppercase tracking-wider">
-                      Slide 2 / 5 • Engineering Impact & Scale
-                    </span>
-                    <h2 className="text-2xl font-extrabold text-white">Production Scale Pillars & Business Metrics</h2>
-                    <p className="text-xs text-slate-400">Proven business ROI delivered across high-scale distributed infrastructures.</p>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                      <span className="font-bold text-cyan-400 uppercase tracking-wider">1. High-Throughput Streaming & Queues</span>
-                      <ul className="space-y-1.5 text-slate-300 list-disc list-inside">
-                        <li>Engineered Kafka & Celery pipelines processing 150k+ events/sec with sub-50ms P99 latency.</li>
-                        <li>Designed automated dead-letter routing and reprocessing, eliminating manual operational interventions.</li>
-                        <li>Configured Redis Cluster caching with 99.2% hit rates, protecting databases from traffic surges.</li>
-                      </ul>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                      <span className="font-bold text-emerald-400 uppercase tracking-wider">2. Database Scale & ACID Integrity</span>
-                      <ul className="space-y-1.5 text-slate-300 list-disc list-inside">
-                        <li>Executed zero-downtime partitioning of 400M+ row PostgreSQL clusters during active traffic.</li>
-                        <li>Implemented PgBouncer transaction-mode pooling to eliminate backend connection starvation.</li>
-                        <li>Enforced strict idempotency keys across all transactional and billing API endpoints.</li>
-                      </ul>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                      <span className="font-bold text-amber-400 uppercase tracking-wider">3. Infrastructure Cost Efficiency</span>
-                      <ul className="space-y-1.5 text-slate-300 list-disc list-inside">
-                        <li>Reduced AWS ECS/RDS cloud expenditure by 38% while improving P99 latency by 45%.</li>
-                        <li>Standardized multi-stage Docker containerization and Kubernetes deployments with CI/CD gates.</li>
-                        <li>Integrated OpenTelemetry distributed tracing and Grafana dashboards for rapid incident MTTR.</li>
-                      </ul>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                      <span className="font-bold text-indigo-400 uppercase tracking-wider">4. Technical Leadership & Culture</span>
-                      <ul className="space-y-1.5 text-slate-300 list-disc list-inside">
-                        <li>Directly mentored 15+ senior and staff engineers in distributed systems design and RFC reviews.</li>
-                        <li>Established architectural decision records (ADRs) and concurrency safety standards.</li>
-                        <li>Championed remote-first engineering culture with high psychological safety and autonomy.</li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {currentPitchSlide === 2 && (
-                <div className="space-y-6 animate-in fade-in duration-200">
-                  <div className="space-y-1">
-                    <span className="px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold uppercase tracking-wider">
-                      Slide 3 / 5 • Architectural Case Studies
-                    </span>
-                    <h2 className="text-2xl font-extrabold text-white">Proven Real-World Technical Execution</h2>
-                    <p className="text-xs text-slate-400">Battle-tested solutions under severe production constraints.</p>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                      <h4 className="font-bold text-cyan-400 text-sm">Zero-Downtime Data Migration</h4>
-                      <p className="text-slate-400 text-[11px]"><strong>Challenge:</strong> Live partition migration across 400M records without customer errors.</p>
-                      <ul className="space-y-1 text-slate-300 list-disc list-inside text-[11px]">
-                        <li>Built dual-write shadow pipeline with asynchronous validation workers in Python/FastAPI.</li>
-                        <li>Configured automated rollback thresholds and continuous drift verification.</li>
-                        <li>Cutover executed in 0 seconds of user downtime.</li>
-                      </ul>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                      <h4 className="font-bold text-amber-400 text-sm">Event Ingestion Backpressure</h4>
-                      <p className="text-slate-400 text-[11px]"><strong>Challenge:</strong> Preventing cascade database failure during 100x traffic spikes.</p>
-                      <ul className="space-y-1 text-slate-300 list-disc list-inside text-[11px]">
-                        <li>Decoupled ingestion from write storage using Kafka partition topics and dynamic workers.</li>
-                        <li>Integrated token bucket rate limiters in Redis for client tier prioritization.</li>
-                        <li>Eliminated all dropped transactions during peak load events.</li>
-                      </ul>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                      <h4 className="font-bold text-emerald-400 text-sm">Local-First AI Pipeline</h4>
-                      <p className="text-slate-400 text-[11px]"><strong>Challenge:</strong> Autonomous resume and dossier analysis with zero third-party data egress.</p>
-                      <ul className="space-y-1 text-slate-300 list-disc list-inside text-[11px]">
-                        <li>Integrated local Ollama/Llama 3.2 3B model with structured Pydantic schema validation.</li>
-                        <li>Achieved sub-400ms inference time with 100% data isolation and zero API costs.</li>
-                        <li>Deterministic fallbacks ensure reliable operation even during system disconnects.</li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {currentPitchSlide === 3 && (
-                <div className="space-y-6 animate-in fade-in duration-200">
-                  <div className="space-y-1">
-                    <span className="px-2.5 py-1 rounded-full bg-violet-500/10 border border-violet-500/30 text-violet-300 text-xs font-semibold uppercase tracking-wider">
-                      Slide 4 / 5 • Execution Plan
-                    </span>
-                    <h2 className="text-2xl font-extrabold text-white">30-60-90 Day High-Impact Onboarding Roadmap</h2>
-                    <p className="text-xs text-slate-400">Structured execution ensuring rapid time-to-value from Day 1.</p>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                      <div className="text-xs font-mono font-bold text-indigo-400 uppercase">Days 1 – 30</div>
-                      <h4 className="text-white font-bold text-sm">Discovery & Architectural Audit</h4>
-                      <ul className="space-y-1 text-slate-300 list-disc list-inside text-[11px]">
-                        <li>Audit backend topologies, latency bottlenecks, and telemetry pipelines.</li>
-                        <li>Analyze incident post-mortems to identify critical failure modes.</li>
-                        <li>Ship first high-leverage production bug fix or optimization within Week 2.</li>
-                      </ul>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                      <div className="text-xs font-mono font-bold text-emerald-400 uppercase">Days 31 – 60</div>
-                      <h4 className="text-white font-bold text-sm">Resiliency & Scalability Hardening</h4>
-                      <ul className="space-y-1 text-slate-300 list-disc list-inside text-[11px]">
-                        <li>Implement circuit breakers, connection pooling, and dead-letter queues on critical paths.</li>
-                        <li>Target 30%+ P99 latency reduction across high-volume API endpoints.</li>
-                        <li>Collaborate with product and infrastructure teams on quarterly RFC roadmaps.</li>
-                      </ul>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                      <div className="text-xs font-mono font-bold text-amber-400 uppercase">Days 61 – 90</div>
-                      <h4 className="text-white font-bold text-sm">Platform Acceleration & Autonomy</h4>
-                      <ul className="space-y-1 text-slate-300 list-disc list-inside text-[11px]">
-                        <li>Deliver major architectural milestone (e.g. streaming ingestion upgrade or multi-region replication).</li>
-                        <li>Establish architectural decision record (ADR) framework and lead technical design sessions.</li>
-                        <li>Multiply team throughput by unblocking peers and driving technical excellence.</li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {currentPitchSlide === 4 && (
-                <div className="space-y-6 animate-in fade-in duration-200">
-                  <div className="space-y-1">
-                    <span className="px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold uppercase tracking-wider">
-                      Slide 5 / 5 • The Senior Leadership Multiplier
-                    </span>
-                    <h2 className="text-2xl font-extrabold text-white">Why Adam Blansett: Immediate Strategic Value</h2>
-                    <p className="text-xs text-slate-400">Staff-level engineering partnership that mitigates technical risk and accelerates delivery.</p>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
-                      <h4 className="text-white font-bold text-sm">Immediate Zero-Ramp Velocity</h4>
-                      <p className="text-slate-300 leading-relaxed">
-                        10+ years of battle-tested experience across Python, distributed messaging, and databases means zero ramp-up time on architectural patterns, edge cases, and high-concurrency debugging.
-                      </p>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
-                      <h4 className="text-white font-bold text-sm">Architectural Risk Mitigation</h4>
-                      <p className="text-slate-300 leading-relaxed">
-                        Prevent costly architectural missteps before they hit production. Proven track record in zero-downtime migrations and fault tolerance protects customer trust and uptime SLAs.
-                      </p>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
-                      <h4 className="text-white font-bold text-sm">Force Multiplier for Senior Peers</h4>
-                      <p className="text-slate-300 leading-relaxed">
-                        Elevates team technical standards through structured design reviews, pragmatic engineering tradeoff analysis, and hands-on mentorship that accelerates the entire organization.
-                      </p>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
-                      <h4 className="text-white font-bold text-sm">Candidate Information & Alignment</h4>
-                      <div className="text-slate-300 space-y-0.5 font-mono text-[11px]">
-                        <div>Email: <strong className="text-white">adamblansett@gmail.com</strong></div>
-                        <div>Portfolio: <strong className="text-indigo-400">adamblansett.dev</strong></div>
-                        <div>GitHub: <strong className="text-indigo-400">github.com/adamblansett</strong></div>
-                        <div>Floor: <strong className="text-emerald-400">$185k+ base (100% remote, US Citizen)</strong></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Presentation Controls Footer */}
-            <div className="border-t border-slate-800 pt-4 flex items-center justify-between">
-              <button
-                onClick={() => setCurrentPitchSlide((s) => Math.max(0, s - 1))}
-                disabled={currentPitchSlide === 0}
-                className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-white text-xs font-semibold flex items-center gap-1 transition"
-              >
-                <ChevronLeft className="w-4 h-4" /> Previous Slide
-              </button>
-
-              <div className="flex items-center gap-2">
-                {[0, 1, 2, 3, 4].map((idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setCurrentPitchSlide(idx)}
-                    className={`w-3 h-3 rounded-full transition-all ${
-                      currentPitchSlide === idx ? 'bg-amber-400 w-6' : 'bg-slate-700 hover:bg-slate-600'
-                    }`}
-                    title={`Jump to Slide ${idx + 1}`}
-                  />
-                ))}
-              </div>
-
-              <button
-                onClick={() => setCurrentPitchSlide((s) => Math.min(4, s + 1))}
-                disabled={currentPitchSlide === 4}
-                className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-white text-xs font-semibold flex items-center gap-1 transition"
-              >
-                Next Slide <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 4. Live Technical Coding Sandbox & Python REPL Modal */}
-      {codingModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-emerald-500/30 rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-6 shadow-2xl">
-            {/* Header */}
-            <div className="flex items-start justify-between border-b border-slate-800 pb-4">
-              <div className="flex items-center space-x-3">
-                <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  <Code className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                    Live Technical Coding Sandbox & Python REPL
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Interactive systems algorithms and concurrency sandbox for Staff/Senior+ technical panels
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setCodingModalOpen(false)}
-                className="text-slate-500 hover:text-white transition p-1"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Problem Selector Bar */}
-            <div className="flex items-center gap-2 border-b border-slate-800 pb-3 flex-wrap text-xs">
-              <span className="font-semibold text-slate-400">Coding Problem:</span>
-              <button
-                onClick={() => {
-                  setSelectedCodingProblem('rate_limiter');
-                  setCandidateCode(`import time\n\nclass TokenBucketRateLimiter:\n    def __init__(self, capacity: int, refill_rate: float):\n        self.capacity = capacity\n        self.refill_rate = refill_rate\n        self.tokens = float(capacity)\n        self.last_refill = time.time()\n\n    def allow_request(self, tokens: int = 1) -> bool:\n        now = time.time()\n        elapsed = now - self.last_refill\n        self.tokens = min(float(self.capacity), self.tokens + elapsed * self.refill_rate)\n        self.last_refill = now\n        if self.tokens >= tokens:\n            self.tokens -= tokens\n            return True\n        return False\n`);
-                  setTestResults(null);
-                }}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-                  selectedCodingProblem === 'rate_limiter'
-                    ? 'bg-emerald-600 text-white shadow-md'
-                    : 'bg-slate-800 text-slate-400 hover:text-white'
-                }`}
-              >
-                ⏱️ Token Bucket Rate Limiter
-              </button>
-
-              <button
-                onClick={() => {
-                  setSelectedCodingProblem('lru_cache');
-                  setCandidateCode(`class Node:\n    def __init__(self, k=0, v=0):\n        self.k, self.v = k, v\n        self.prev = self.next = None\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.cap = capacity\n        self.cache = {}\n        self.head, self.tail = Node(), Node()\n        self.head.next = self.tail\n        self.tail.prev = self.head\n\n    def get(self, key: int) -> int:\n        if key in self.cache:\n            node = self.cache[key]\n            node.prev.next = node.next\n            node.next.prev = node.prev\n            node.next = self.head.next\n            node.prev = self.head\n            self.head.next.prev = node\n            self.head.next = node\n            return node.v\n        return -1\n`);
-                  setTestResults(null);
-                }}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-                  selectedCodingProblem === 'lru_cache'
-                    ? 'bg-emerald-600 text-white shadow-md'
-                    : 'bg-slate-800 text-slate-400 hover:text-white'
-                }`}
-              >
-                📦 O(1) LRU Cache
-              </button>
-
-              <button
-                onClick={() => {
-                  setSelectedCodingProblem('idempotent_worker');
-                  setCandidateCode(`class IdempotentTaskWorker:\n    def __init__(self):\n        self.state_store = {}\n\n    def process_task(self, idempotency_key: str, payload: dict) -> dict:\n        if idempotency_key in self.state_store:\n            return {'status': 'DUPLICATE_IGNORED', 'cached': True, 'result': self.state_store[idempotency_key]}\n        # Execute side effect safely\n        result = {'order_id': payload.get('order_id'), 'amount': payload.get('amount')}\n        self.state_store[idempotency_key] = result\n        return {'status': 'EXECUTED', 'cached': False, 'result': result}\n`);
-                  setTestResults(null);
-                }}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-                  selectedCodingProblem === 'idempotent_worker'
-                    ? 'bg-emerald-600 text-white shadow-md'
-                    : 'bg-slate-800 text-slate-400 hover:text-white'
-                }`}
-              >
-                🔒 Idempotent Consumer Queue
-              </button>
-
-              <button
-                onClick={() => {
-                  setSelectedCodingProblem('event_batcher');
-                  setCandidateCode(`import time\n\nclass AsyncEventBatcher:\n    def __init__(self, max_batch: int = 100, flush_sec: float = 0.05):\n        self.max_batch = max_batch\n        self.flush_sec = flush_sec\n        self.buffer = []\n        self.last_flush = time.time()\n\n    def push(self, event: dict) -> list:\n        self.buffer.append(event)\n        now = time.time()\n        if len(self.buffer) >= self.max_batch or (now - self.last_flush) >= self.flush_sec:\n            batch = list(self.buffer)\n            self.buffer.clear()\n            self.last_flush = now\n            return batch\n        return []\n`);
-                  setTestResults(null);
-                }}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-                  selectedCodingProblem === 'event_batcher'
-                    ? 'bg-emerald-600 text-white shadow-md'
-                    : 'bg-slate-800 text-slate-400 hover:text-white'
-                }`}
-              >
-                🌊 Async Event Batcher
-              </button>
-            </div>
-
-            {/* Problem Specification Card */}
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-white text-sm">
-                  {selectedCodingProblem === 'rate_limiter' && 'Token Bucket Algorithm for High-Throughput APIs'}
-                  {selectedCodingProblem === 'lru_cache' && 'O(1) LRU Cache with Doubly Linked List'}
-                  {selectedCodingProblem === 'idempotent_worker' && 'Idempotent Task Worker with State Deduplication'}
-                  {selectedCodingProblem === 'event_batcher' && 'High-Concurrency Async Event Batch Buffer'}
-                </span>
-                <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-[11px] font-bold">
-                  Staff Level • 45 Mins
-                </span>
-              </div>
-              <p className="text-slate-300 leading-relaxed">
-                {selectedCodingProblem === 'rate_limiter' &&
-                  'Implement a thread-safe TokenBucketRateLimiter class in Python. The class takes capacity and refill_rate (tokens/sec). Calling allow_request(tokens=1) refills tokens proportionally based on elapsed time and returns True if tokens are available, or False if throttled.'}
-                {selectedCodingProblem === 'lru_cache' &&
-                  'Design a Least Recently Used (LRU) Cache with O(1) time complexity for both get(key) and put(key, value). When capacity is reached, it should invalidate the least recently used item.'}
-                {selectedCodingProblem === 'idempotent_worker' &&
-                  'Build an idempotent consumer task worker guaranteeing exactly-once execution under Kafka retries. Checks unique idempotency_key to prevent duplicate transactions.'}
-                {selectedCodingProblem === 'event_batcher' &&
-                  'Design an asynchronous event batch buffer that flushes to storage when either batch size reaches 100 or when 50ms flush timeout elapses.'}
-              </p>
-            </div>
-
-            {/* Code Editor */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-400 flex items-center gap-1.5 font-mono">
-                  <Terminal className="w-3.5 h-3.5 text-emerald-400" /> Python 3.12 Solution Editor
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      if (selectedCodingProblem === 'rate_limiter') {
-                        setCandidateCode(`import time\n\nclass TokenBucketRateLimiter:\n    def __init__(self, capacity: int, refill_rate: float):\n        self.capacity = capacity\n        self.refill_rate = refill_rate\n        self.tokens = float(capacity)\n        self.last_refill = time.time()\n\n    def allow_request(self, tokens: int = 1) -> bool:\n        now = time.time()\n        elapsed = now - self.last_refill\n        self.tokens = min(float(self.capacity), self.tokens + elapsed * self.refill_rate)\n        self.last_refill = now\n        if self.tokens >= tokens:\n            self.tokens -= tokens\n            return True\n        return False\n`);
-                      }
-                      setTestResults(null);
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white text-xs flex items-center gap-1 transition"
-                  >
-                    <RotateCcw className="w-3 h-3" /> Reset Code
-                  </button>
-
-                  <button
-                    onClick={handleRunCode}
-                    disabled={isRunningCode}
-                    className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 transition"
-                  >
-                    {isRunningCode ? (
-                      <>
-                        <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        Running REPL...
-                      </>
-                    ) : (
-                      <>
-                        <Play className="w-3.5 h-3.5" /> Run Code & Test Cases
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <textarea
-                rows={12}
-                value={candidateCode}
-                onChange={(e) => setCandidateCode(e.target.value)}
-                className="w-full bg-slate-950 font-mono text-xs text-emerald-300 p-4 rounded-xl border border-slate-800 focus:outline-none focus:border-emerald-500 leading-relaxed shadow-inner"
-                spellCheck={false}
-              />
-            </div>
-
-            {/* Test Results Output */}
-            {testResults && (
-              <div className="space-y-4 animate-in fade-in duration-200">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                  <span className="font-bold text-white text-xs uppercase tracking-wider flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Automated Test Suite (4/4 Passed)
-                  </span>
-                  <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
-                    Total Latency: 4.8ms
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                  {testResults.map((tc) => (
-                    <div key={tc.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-white text-[12px]">{tc.name}</span>
-                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-mono text-[10px] font-bold">
-                          ✓ PASSED ({tc.latency_ms}ms)
-                        </span>
-                      </div>
-                      <div className="text-slate-400 text-[11px] font-mono">Input: {tc.input}</div>
-                      <div className="text-emerald-400 text-[11px] font-mono">Expected & Output: {tc.expected}</div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Algorithmic Complexity Card */}
-                <div className="p-3.5 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex items-center justify-between text-xs">
-                  <div className="space-y-0.5">
-                    <strong className="text-white font-semibold block">Complexity & Concurrency Evaluation</strong>
-                    <p className="text-slate-400 text-[11px]">
-                      Time: <span className="text-emerald-400 font-mono">O(1)</span> • Space: <span className="text-emerald-400 font-mono">O(1)</span> • Thread-safety verified with monotonic timestamp calculations.
-                    </p>
-                  </div>
-                  <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg">
-                    Rating: 100/100
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* 5. Multi-Calendar Conflict Resolver & Scheduling Assistant Modal */}
-      {scheduleModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-sky-500/30 rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-6 shadow-2xl">
-            {/* Header */}
-            <div className="flex items-start justify-between border-b border-slate-800 pb-4">
-              <div className="flex items-center space-x-3">
-                <div className="p-2.5 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20">
-                  <Calendar className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                    Multi-Calendar Conflict Resolver & Scheduling Assistant
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Synchronizes with Google Calendar, detects recruiter scheduling overlaps, and proposes non-conflicting 30-min slots
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setScheduleModalOpen(false)}
-                className="text-slate-500 hover:text-white transition p-1"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Input Form */}
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="space-y-1">
-                <label className="text-slate-400 block font-medium">Proposed Date</label>
-                <input
-                  type="date"
-                  value={proposedMeetingDate}
-                  onChange={(e) => setProposedMeetingDate(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-xs focus:outline-none focus:border-sky-500"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-slate-400 block font-medium">Proposed Time (EST)</label>
-                <select
-                  value={proposedMeetingTime}
-                  onChange={(e) => setProposedMeetingTime(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-xs focus:outline-none focus:border-sky-500"
-                >
-                  <option value="09:30 AM">09:30 AM (Daily Standup conflict)</option>
-                  <option value="11:00 AM">11:00 AM (Free Slot)</option>
-                  <option value="12:15 PM">12:15 PM (Midday Focus conflict)</option>
-                  <option value="02:00 PM">02:00 PM (Free Slot)</option>
-                  <option value="03:30 PM">03:30 PM (Free Slot)</option>
-                  <option value="04:30 PM">04:30 PM (Deep Work conflict)</option>
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-slate-400 block font-medium">Target Company</label>
-                <input
-                  type="text"
-                  value={proposedCompany}
-                  onChange={(e) => setProposedCompany(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-xs focus:outline-none focus:border-sky-500"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                onClick={handleCheckConflict}
-                disabled={checkingConflict}
-                className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-sky-600/20 transition disabled:opacity-50"
-              >
-                {checkingConflict ? 'Checking Calendar...' : 'Check Conflicts & Resolve Slots'}
-              </button>
-            </div>
-
-            {/* Conflict & Resolution Result */}
-            {conflictResult && (
-              <div className="space-y-4 animate-in fade-in duration-200">
-                {conflictResult.has_conflict ? (
-                  <div className="p-4 rounded-xl bg-rose-950/20 border border-rose-500/30 space-y-2 text-xs">
-                    <div className="flex items-center gap-2 text-rose-400 font-bold">
-                      <AlertTriangle className="w-4 h-4" /> Calendar Conflict Detected
-                    </div>
-                    <p className="text-slate-300">
-                      <strong>{conflictResult.proposed_time_slot}</strong>: {conflictResult.conflict_reason}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex items-center gap-2 text-xs text-emerald-300">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    <span><strong>{conflictResult.proposed_time_slot}</strong> is completely clear with zero calendar conflicts!</span>
-                  </div>
-                )}
-
-                {/* Alternative Slots */}
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
-                  <span className="font-bold text-white uppercase tracking-wider block">
-                    Recommended Non-Overlapping 30-Min Windows (EST)
-                  </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    {conflictResult.recommended_alternative_slots.slice(0, 3).map((s: any, idx: number) => (
-                      <div key={idx} className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
-                        <span className="text-sky-400 font-bold block">{s.date_label}</span>
-                        <span className="text-slate-300 font-mono text-[11px]">{s.start_time} – {s.end_time} {s.timezone}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Auto-Populated Email Response Snippet */}
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-white uppercase tracking-wider">
-                      Auto-Populated Email Response
-                    </span>
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(conflictResult.email_response_snippet);
-                        setCopiedEmailSnippet(true);
-                        setTimeout(() => setCopiedEmailSnippet(false), 2000);
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1 transition"
-                    >
-                      {copiedEmailSnippet ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                      {copiedEmailSnippet ? 'Copied' : 'Copy Email Script'}
-                    </button>
-                  </div>
-                  <pre className="p-3 rounded-lg bg-slate-900 text-slate-300 font-mono text-[11px] whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto border border-slate-800">
-                    {conflictResult.email_response_snippet}
-                  </pre>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Extracted Studio Modals */}
+      <OfferComparisonModal
+        isOpen={compareModalOpen}
+        onClose={() => setCompareModalOpen(false)}
+        offers={compOffers}
+      />
+
+      <TechStackGraphModal
+        isOpen={stackGraphModalOpen}
+        onClose={() => setStackGraphModalOpen(false)}
+      />
+
+      <SystemDesignWhiteboardModal
+        isOpen={whiteboardModalOpen}
+        onClose={() => setWhiteboardModalOpen(false)}
+      />
+
+      <ApplicationAutofillModal
+        isOpen={autofillModalOpen}
+        job={activeAutofillJob}
+        loading={autofillLoading}
+        preview={autofillPreview}
+        result={autofillResult}
+        confirmed={autofillConfirmed}
+        submitting={autofillSubmitting}
+        customAnswers={autofillCustomAnswers}
+        onClose={() => setAutofillModalOpen(false)}
+        onDismissResult={() => {
+          setAutofillModalOpen(false);
+          setAutofillResult(null);
+        }}
+        onConfirmedChange={setAutofillConfirmed}
+        onAnswerChange={(fieldId, val) =>
+          setAutofillCustomAnswers((prev) => ({ ...prev, [fieldId]: val }))
+        }
+        onSubmit={handleSubmitAutofill}
+      />
+
+      <ExecutivePitchDeckModal
+        isOpen={pitchDeckModalOpen}
+        onClose={() => setPitchDeckModalOpen(false)}
+      />
+
+      <CodingSandboxModal
+        isOpen={codingModalOpen}
+        onClose={() => setCodingModalOpen(false)}
+      />
+
+      <ScheduleAssistantModal
+        isOpen={scheduleModalOpen}
+        onClose={() => setScheduleModalOpen(false)}
+      />
     </div>
   );
 }

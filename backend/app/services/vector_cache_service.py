@@ -121,6 +121,54 @@ class VectorCacheService:
         }
 
     @classmethod
+    def index_jobs(cls, jobs: List[Any], persist: bool = True) -> int:
+        """Bulk-index ORM JobOpportunity objects (or dicts) into the vector cache."""
+        if not cls._is_initialized:
+            cls.initialize()
+
+        indexed = 0
+        for job in jobs:
+            is_dict = isinstance(job, dict)
+            job_id = str(job["id"] if is_dict else getattr(job, "id", ""))
+            if not job_id:
+                continue
+            company = (
+                job.get("company_name")
+                if is_dict
+                else (job.company.name if getattr(job, "company", None) else getattr(job, "company_name", None))
+            ) or "Confidential"
+            title = (job.get("title") if is_dict else getattr(job, "title", "")) or ""
+            desc = (
+                job.get("cleaned_description") or job.get("raw_description")
+                if is_dict
+                else (getattr(job, "cleaned_description", None) or getattr(job, "raw_description", ""))
+            ) or ""
+            loc = (job.get("location") if is_dict else getattr(job, "location", "")) or ""
+            min_sal = job.get("min_salary") if is_dict else getattr(job, "min_salary", None)
+            stage = (job.get("pipeline_stage") if is_dict else getattr(job, "pipeline_stage", "")) or "DISCOVERED"
+            source = (job.get("source_adapter") if is_dict else getattr(job, "source_adapter", "")) or ""
+
+            cls.index_document(
+                doc_id=job_id,
+                title=f"{company} — {title}",
+                text=f"{title} {company} {loc} {desc}",
+                metadata={
+                    "job_id": job_id,
+                    "company_name": company,
+                    "job_title": title,
+                    "location": loc,
+                    "min_salary": float(min_sal) if min_sal is not None else None,
+                    "pipeline_stage": stage,
+                    "source": source,
+                },
+            )
+            indexed += 1
+
+        if persist and indexed > 0:
+            cls.save()
+        return indexed
+
+    @classmethod
     def save(cls) -> None:
         """Persists vector cache to disk."""
         try:

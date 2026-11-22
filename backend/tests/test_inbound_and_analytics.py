@@ -1,6 +1,5 @@
 import pytest
-from httpx import ASGITransport, AsyncClient
-from app.main import app
+from httpx import AsyncClient
 from app.services.inbound_service import InboundClassificationService
 
 
@@ -40,12 +39,11 @@ def test_intent_classification_heuristics():
 
 
 @pytest.mark.asyncio
-async def test_analytics_funnel_api():
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        response = await ac.get("/api/v1/analytics/funnel")
-        assert response.status_code == 200
-        data = response.json()
-        assert "summary" in data
-        assert "funnel_stages" in data
-        assert "pending_followups" in data
-        assert data["summary"]["total_jobs"] >= 0
+async def test_analytics_funnel_api(client: AsyncClient):
+    response = await client.get("/api/v1/analytics/funnel")
+    assert response.status_code == 200
+    data = response.json()
+    assert "summary" in data
+    assert "funnel_stages" in data
+    assert "pending_followups" in data
+    assert data["summary"]["total_jobs"] >= 0

@@ -1,4 +1,5 @@
 import uuid
+from types import SimpleNamespace
 import pytest
 from httpx import AsyncClient
 from unittest.mock import AsyncMock, patch
@@ -27,7 +28,7 @@ async def test_create_recruiter_endpoint(client: AsyncClient):
     mock_recruiter = AsyncMock(
         id=uuid.uuid4(),
         company_id=uuid.uuid4(),
-        company=AsyncMock(name="Nexus AI"),
+        company=SimpleNamespace(name="Nexus AI"),
         full_name="Sarah Connor",
         title="Senior Technical Sourcer",
         recruiter_type="INTERNAL_TA",

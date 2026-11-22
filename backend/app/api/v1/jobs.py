@@ -318,21 +318,55 @@ async def generate_autofill_preview(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Generates structured application form fields, synthesized answers to custom recruiter questions,
-    and tailored cover letter with dry-run safety verification for human confirmation.
+    Generates structured application form fields, live ATS custom questions (when available),
+    synthesized answers, and tailored cover letter with dry-run safety verification for human confirmation.
     """
-    job = await DiscoveryService.get_job_by_id(db, job_id)
+    job = None
+    try:
+        job = await DiscoveryService.get_job_by_id(db, job_id)
+    except Exception:
+        job = None
+
     company_name = job.company.name if job and job.company else "Target Tech"
     job_title = job.title if job else "Staff Backend Engineer"
     ats = job.source_adapter if job and job.source_adapter else "greenhouse"
     url = job.source_url if job else None
+    ext_id = job.external_job_id if job else None
 
-    return ApplicationAutofillService.generate_preview(
+    return await ApplicationAutofillService.generate_live_preview(
         job_id=str(job_id),
         job_title=job_title,
         company_name=company_name,
         ats_platform=ats,
         application_url=url,
+        external_job_id=ext_id,
+    )
+
+
+class AutofillByUrlPayload(BaseModel):
+    url: str = Field(..., min_length=5, description="Target Greenhouse/Lever/ATS job URL")
+    title: Optional[str] = Field(None, description="Optional scraped job title")
+    company_name: Optional[str] = Field(None, description="Optional scraped company name")
+
+
+@router.post("/autofill-by-url", response_model=AutofillApplicationPreview, summary="Generate ATS Auto-Fill Payload from Posting URL")
+async def generate_autofill_by_url(payload: AutofillByUrlPayload):
+    """
+    Chrome Extension bridge: parses ATS platform, company slug, and posting ID from URL,
+    fetches live ATS custom questions where available, and returns a dry-run field map
+    for human-reviewed browser population (never auto-submits).
+    """
+    ats_platform, slug, ext_id = ApplicationAutofillService.parse_ats_url(payload.url)
+    resolved_company = payload.company_name or (slug.capitalize() if slug else "Target Company")
+    resolved_title = payload.title or "Staff Backend Engineer"
+
+    return await ApplicationAutofillService.generate_live_preview(
+        job_id=ext_id or uuid.uuid4().hex[:12],
+        job_title=resolved_title,
+        company_name=resolved_company,
+        ats_platform=ats_platform,
+        application_url=payload.url,
+        external_job_id=ext_id,
     )
 
 
@@ -351,7 +385,13 @@ async def submit_autofill_application(
             status_code=400,
             detail="Safety gate violation: explicit confirmation (confirmed=True) is required to submit.",
         )
-    job = await DiscoveryService.get_job_by_id(db, job_id)
+
+    job = None
+    try:
+        job = await DiscoveryService.get_job_by_id(db, job_id)
+    except Exception:
+        job = None
+
     company_name = job.company.name if job and job.company else "Target Tech"
     job_title = job.title if job else "Staff Backend Engineer"
     ats = job.source_adapter if job and job.source_adapter else "greenhouse"
@@ -374,12 +414,25 @@ class VectorSearchPayload(BaseModel):
 
 
 @router.post("/vector-search", summary="Offline Accelerated Semantic Vector Search")
-async def perform_vector_search(payload: VectorSearchPayload):
+async def perform_vector_search(
+    payload: VectorSearchPayload,
+    db: AsyncSession = Depends(get_db),
+):
     """
     Sub-5ms local vector similarity search across job descriptions, architectural requirements,
-    and candidate background without external cloud calls.
+    and candidate background without external cloud calls. Lazily indexes DB jobs on cold cache.
     """
     from app.services.vector_cache_service import VectorCacheService
+
+    VectorCacheService.initialize()
+    if len(VectorCacheService._index) <= 1:
+        try:
+            db_jobs = await DiscoveryService.list_opportunities(db, JobSearchFilter(limit=100))
+            if db_jobs:
+                VectorCacheService.index_jobs(db_jobs)
+        except Exception:
+            pass
+
     return VectorCacheService.search(
         query=payload.query,
         top_k=payload.top_k,

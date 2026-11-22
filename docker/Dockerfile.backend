@@ -9,15 +9,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy backend dependency definitions
-COPY backend/pyproject.toml /app/
+# Copy application source code and dependency definitions
+COPY backend /app/
 
 # Install dependencies
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir .
-
-# Copy application source code
-COPY backend /app/
+    pip install --no-cache-dir -e .
 
 EXPOSE 8000
 

@@ -6,9 +6,16 @@ with affirmative human confirmation gating to prevent unconfirmed external submi
 """
 
 import logging
+import re
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
+
+try:
+    import httpx
+except ImportError:
+    httpx = None  # type: ignore
 
 try:
     from pydantic import BaseModel, Field
@@ -274,6 +281,166 @@ class ApplicationAutofillService:
             safety_status="READY_FOR_CONFIRMATION",
             dry_run=True,
         )
+
+    @staticmethod
+    def parse_ats_url(url: Optional[str]) -> Tuple[str, Optional[str], Optional[str]]:
+        """
+        Extracts (ats_platform, company_slug, external_job_id) from Greenhouse or Lever posting URLs.
+        Examples:
+          - https://boards.greenhouse.io/datadog/jobs/5912849 -> ('greenhouse', 'datadog', '5912849')
+          - https://job-boards.greenhouse.io/anthropic/jobs/4421 -> ('greenhouse', 'anthropic', '4421')
+          - https://jobs.lever.co/figma/a1b2c3d4-... -> ('lever', 'figma', 'a1b2c3d4-...')
+        """
+        if not url:
+            return "generic", None, None
+
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        parts = [p for p in parsed.path.strip("/").split("/") if p]
+
+        if "greenhouse.io" in host:
+            if len(parts) >= 3 and parts[1] == "jobs":
+                return "greenhouse", parts[0], parts[2]
+            if len(parts) >= 1:
+                return "greenhouse", parts[0], None
+            return "greenhouse", None, None
+
+        if "lever.co" in host:
+            if len(parts) >= 2:
+                return "lever", parts[0], parts[1]
+            if len(parts) == 1:
+                return "lever", parts[0], None
+            return "lever", None, None
+
+        return "generic", None, None
+
+    @classmethod
+    async def fetch_live_ats_questions(
+        cls,
+        ats_platform: str,
+        company_slug: str,
+        external_job_id: str,
+        company_name: str,
+        job_title: str,
+    ) -> List[AutofillFormField]:
+        """
+        Query public Greenhouse (?questions=true) or Lever (?mode=json) endpoints
+        to retrieve actual ATS custom application questions and synthesize safe answers.
+        Returns [] cleanly if offline or if no custom questions are exposed.
+        """
+        if httpx is None or not company_slug or not external_job_id:
+            return []
+
+        standard_names = {
+            "first_name",
+            "last_name",
+            "email",
+            "phone",
+            "resume",
+            "cover_letter",
+            "location",
+        }
+        extracted: List[AutofillFormField] = []
+
+        try:
+            async with httpx.AsyncClient(timeout=4.0) as client:
+                if "greenhouse" in ats_platform.lower():
+                    api_url = f"https://boards-api.greenhouse.io/v1/boards/{company_slug}/jobs/{external_job_id}?questions=true"
+                    res = await client.get(api_url)
+                    if res.status_code != 200:
+                        return []
+                    data = res.json()
+                    for idx, q in enumerate(data.get("questions", [])):
+                        label = cls.sanitize_field_value(q.get("label", ""))
+                        q_fields = q.get("fields", [])
+                        raw_name = q_fields[0].get("name", f"gh_question_{idx}") if q_fields else f"gh_question_{idx}"
+                        raw_type = q_fields[0].get("type", "textarea") if q_fields else "textarea"
+                        if raw_name.lower() in standard_names or not label:
+                            continue
+                        field_type = "textarea" if "textarea" in raw_type else ("select" if "select" in raw_type else "text")
+                        extracted.append(
+                            AutofillFormField(
+                                field_id=cls.sanitize_field_value(raw_name),
+                                field_label=label,
+                                field_type=field_type,
+                                value=cls.sanitize_field_value(
+                                    cls.generate_custom_answer(label, company_name, job_title)
+                                ),
+                                required=bool(q.get("required", False)),
+                                is_custom_question=True,
+                                ai_synthesized=True,
+                            )
+                        )
+
+                elif "lever" in ats_platform.lower():
+                    api_url = f"https://api.lever.co/v0/postings/{company_slug}/{external_job_id}?mode=json"
+                    res = await client.get(api_url)
+                    if res.status_code != 200:
+                        return []
+                    data = res.json()
+                    for idx, q in enumerate(data.get("customQuestions", [])):
+                        label = cls.sanitize_field_value(q.get("text", "") or q.get("label", ""))
+                        if not label:
+                            continue
+                        extracted.append(
+                            AutofillFormField(
+                                field_id=f"lever_question_{idx}",
+                                field_label=label,
+                                field_type="textarea",
+                                value=cls.sanitize_field_value(
+                                    cls.generate_custom_answer(label, company_name, job_title)
+                                ),
+                                required=bool(q.get("required", False)),
+                                is_custom_question=True,
+                                ai_synthesized=True,
+                            )
+                        )
+        except Exception as exc:
+            logger.debug(f"Live ATS question fetch skipped ({ats_platform}/{company_slug}/{external_job_id}): {exc}")
+
+        return extracted
+
+    @classmethod
+    async def generate_live_preview(
+        cls,
+        job_id: str,
+        job_title: str,
+        company_name: str,
+        ats_platform: str = "greenhouse",
+        application_url: Optional[str] = None,
+        external_job_id: Optional[str] = None,
+    ) -> AutofillApplicationPreview:
+        """
+        Builds structured application preview, enriching with live ATS custom questions
+        fetched from Greenhouse or Lever when posting identifiers are available.
+        """
+        detected_ats, parsed_slug, parsed_ext_id = cls.parse_ats_url(application_url)
+        resolved_ats = detected_ats if detected_ats != "generic" else ats_platform.lower()
+        slug = parsed_slug or re.sub(r"[^a-z0-9]", "", company_name.lower())
+        ext_id = parsed_ext_id or external_job_id
+
+        preview = cls.generate_preview(
+            job_id=job_id,
+            job_title=job_title,
+            company_name=company_name,
+            ats_platform=resolved_ats,
+            application_url=application_url,
+        )
+
+        if ext_id and resolved_ats in ("greenhouse", "greenhouse_api", "lever", "lever_api"):
+            live_questions = await cls.fetch_live_ats_questions(
+                ats_platform=resolved_ats,
+                company_slug=slug,
+                external_job_id=ext_id,
+                company_name=company_name,
+                job_title=job_title,
+            )
+            if live_questions:
+                # Replace fallback generic custom questions with live ATS questions
+                base_fields = [f for f in preview.fields if not f.is_custom_question]
+                preview.fields = base_fields + live_questions
+
+        return preview
 
     @classmethod
     def submit_application(

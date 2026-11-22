@@ -112,6 +112,27 @@ class DiscoveryService:
         db.add(job)
         await db.commit()
         await db.refresh(job)
+
+        try:
+            from app.services.vector_cache_service import VectorCacheService
+            VectorCacheService.index_document(
+                doc_id=str(job.id),
+                title=f"{company.name} — {job.title}",
+                text=f"{job.title} {company.name} {job.location} {cleaned_desc}",
+                metadata={
+                    "job_id": str(job.id),
+                    "company_name": company.name,
+                    "job_title": job.title,
+                    "location": job.location,
+                    "min_salary": float(job.min_salary) if job.min_salary is not None else None,
+                    "pipeline_stage": job.pipeline_stage,
+                    "source": job.source_adapter,
+                },
+            )
+            VectorCacheService.save()
+        except Exception as exc:
+            logger.debug(f"Vector cache index skipped for job {job.id}: {exc}")
+
         return job, True
 
     @classmethod

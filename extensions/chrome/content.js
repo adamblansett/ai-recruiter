@@ -53,11 +53,11 @@ function extractPageMetadata() {
   if (companyMeta && companyMeta.content) {
     company = companyMeta.content.trim();
   } else if (url.includes("greenhouse.io/")) {
-    const parts = url.split("greenhouse.io/")[1].split("/");
-    company = parts[0];
+    const parts = url.split("greenhouse.io/")[1].split("/").filter(Boolean);
+    company = parts[0] || "";
   } else if (url.includes("jobs.lever.co/")) {
-    const parts = url.split("jobs.lever.co/")[1].split("/");
-    company = parts[0];
+    const parts = url.split("jobs.lever.co/")[1].split("/").filter(Boolean);
+    company = parts[0] || "";
   }
 
   // Salary extraction

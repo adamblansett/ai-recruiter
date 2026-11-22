@@ -6,7 +6,7 @@ from app.services.offer_service import OfferService
 
 
 @pytest.mark.asyncio
-async def test_offer_evaluation_logic():
+async def test_offer_evaluation_logic(mock_db_session):
     # Test Staff engineer competitive package
     test_offer = OfferInput(
         company_name="Nexus AI",
@@ -16,11 +16,8 @@ async def test_offer_evaluation_logic():
         bonus_target_annual=25000.0,
         sign_on_bonus=20000.0,
     )
-    # Using AsyncMock for DB session in standalone unit test
-    from unittest.mock import AsyncMock
-    mock_db = AsyncMock()
-    
-    result = await OfferService.evaluate_offer(mock_db, test_offer)
+
+    result = await OfferService.evaluate_offer(mock_db_session, test_offer)
     assert result.first_year_tc == 290000.0
     assert result.recurring_annual_tc == 270000.0
     assert result.recommendation in ["ACCEPT", "NEGOTIATE"]

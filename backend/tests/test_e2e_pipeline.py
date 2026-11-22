@@ -1,4 +1,5 @@
 import uuid
+from types import SimpleNamespace
 import pytest
 from httpx import AsyncClient
 from unittest.mock import AsyncMock, patch
@@ -65,7 +66,7 @@ async def test_complete_e2e_recruiting_pipeline(client: AsyncClient):
     mock_job = AsyncMock(
         id=job_id,
         company_id=uuid.uuid4(),
-        company=AsyncMock(name="Nexus AI Technologies", domain="nexusai.example.com"),
+        company=SimpleNamespace(name="Nexus AI Technologies", domain="nexusai.example.com"),
         title="Staff Backend Engineer - AI Systems",
         normalized_title="Staff Backend Engineer - AI Systems",
         location="United States (Remote)",

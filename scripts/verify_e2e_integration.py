@@ -56,6 +56,7 @@ class VerificationRunner:
         self.verify_calendar_conflict_resolver()
         self.verify_weekly_executive_digest()
         self.verify_coding_sandbox_specs()
+        self.verify_config_and_extension_contracts()
 
         elapsed = time.time() - self.start_time
         total_tests = len(self.results)
@@ -248,16 +249,27 @@ class VerificationRunner:
 
     def verify_system_design_whiteboard_specs(self):
         jobs_path = os.path.join(ROOT_DIR, "frontend", "src", "pages", "Jobs.tsx")
+        studios_dir = os.path.join(ROOT_DIR, "frontend", "src", "components", "studios")
+        whiteboard_path = os.path.join(studios_dir, "SystemDesignWhiteboardModal.tsx")
+        autofill_path = os.path.join(studios_dir, "ApplicationAutofillModal.tsx")
+        pitch_deck_path = os.path.join(studios_dir, "ExecutivePitchDeckModal.tsx")
+
         with open(jobs_path, "r", encoding="utf-8") as f:
             jobs_src = f.read()
+        with open(whiteboard_path, "r", encoding="utf-8") as f:
+            whiteboard_src = f.read()
+        with open(autofill_path, "r", encoding="utf-8") as f:
+            autofill_src = f.read()
+        with open(pitch_deck_path, "r", encoding="utf-8") as f:
+            pitch_deck_src = f.read()
 
-        has_whiteboard_modal = "whiteboardModalOpen" in jobs_src
-        has_ingestion_template = "ingestion_stream" in jobs_src
-        has_task_queue = "task_queue" in jobs_src
-        has_multi_region = "multi_region" in jobs_src
-        has_agentic_ai = "agentic_ai" in jobs_src
-        has_autofill_modal = "autofillModalOpen" in jobs_src
-        has_pitch_deck_modal = "pitchDeckModalOpen" in jobs_src
+        has_whiteboard_modal = "whiteboardModalOpen" in jobs_src and "SystemDesignWhiteboardModal" in jobs_src
+        has_ingestion_template = "ingestion_stream" in whiteboard_src
+        has_task_queue = "task_queue" in whiteboard_src
+        has_multi_region = "multi_region" in whiteboard_src
+        has_agentic_ai = "agentic_ai" in whiteboard_src
+        has_autofill_modal = "autofillModalOpen" in jobs_src and "ApplicationAutofillModal" in jobs_src and "Autonomous Application Auto-Filler" in autofill_src
+        has_pitch_deck_modal = "pitchDeckModalOpen" in jobs_src and "ExecutivePitchDeckModal" in jobs_src and "Executive Engineering Pitch Deck" in pitch_deck_src
 
         passed = (
             has_whiteboard_modal
@@ -448,14 +460,22 @@ class VerificationRunner:
 
     def verify_coding_sandbox_specs(self):
         jobs_path = os.path.join(ROOT_DIR, "frontend", "src", "pages", "Jobs.tsx")
+        studios_dir = os.path.join(ROOT_DIR, "frontend", "src", "components", "studios")
+        coding_path = os.path.join(studios_dir, "CodingSandboxModal.tsx")
+        schedule_path = os.path.join(studios_dir, "ScheduleAssistantModal.tsx")
+
         with open(jobs_path, "r", encoding="utf-8") as f:
             jobs_src = f.read()
+        with open(coding_path, "r", encoding="utf-8") as f:
+            coding_src = f.read()
+        with open(schedule_path, "r", encoding="utf-8") as f:
+            schedule_src = f.read()
 
-        has_coding_modal = "codingModalOpen" in jobs_src
-        has_rate_limiter = "rate_limiter" in jobs_src
-        has_lru_cache = "lru_cache" in jobs_src
-        has_idempotent_worker = "idempotent_worker" in jobs_src
-        has_schedule_modal = "scheduleModalOpen" in jobs_src
+        has_coding_modal = "codingModalOpen" in jobs_src and "CodingSandboxModal" in jobs_src
+        has_rate_limiter = "rate_limiter" in coding_src
+        has_lru_cache = "lru_cache" in coding_src
+        has_idempotent_worker = "idempotent_worker" in coding_src
+        has_schedule_modal = "scheduleModalOpen" in jobs_src and "ScheduleAssistantModal" in jobs_src and "resolve-conflicts" in schedule_src
         has_vector_search = "vectorSearchQuery" in jobs_src
 
         passed = (
@@ -476,6 +496,30 @@ class VerificationRunner:
                 "idempotent_worker_present": has_idempotent_worker,
                 "schedule_modal_present": has_schedule_modal,
                 "vector_search_bar_present": has_vector_search,
+            },
+        )
+
+    def verify_config_and_extension_contracts(self):
+        config_path = os.path.join(ROOT_DIR, "backend", "app", "config.py")
+        popup_path = os.path.join(ROOT_DIR, "extensions", "chrome", "popup.js")
+
+        with open(config_path, "r", encoding="utf-8") as f:
+            config_src = f.read()
+        with open(popup_path, "r", encoding="utf-8") as f:
+            popup_src = f.read()
+
+        has_optional_import = "Optional" in config_src and "from typing import" in config_src
+        has_manual_clip_endpoint = "/api/v1/jobs/manual" in popup_src
+        has_autofill_url_endpoint = "/api/v1/jobs/autofill-by-url" in popup_src
+
+        passed = has_optional_import and has_manual_clip_endpoint and has_autofill_url_endpoint
+        self.record(
+            "Backend Config Typing & Chrome Extension Endpoint Contracts",
+            passed,
+            {
+                "optional_typing_imported": has_optional_import,
+                "extension_manual_clip_endpoint": has_manual_clip_endpoint,
+                "extension_autofill_by_url_endpoint": has_autofill_url_endpoint,
             },
         )
 

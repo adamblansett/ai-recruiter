@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useLayoutEffect } from 'react';
 import {
   MOCK_JOBS,
   MOCK_RECRUITERS,
@@ -42,8 +42,8 @@ export const DemoProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem('ai_recruiter_demo_mode', String(enabled));
   };
 
-  // Intercept window.fetch to provide seamless offline mock responses
-  useEffect(() => {
+  // Intercept window.fetch in useLayoutEffect so it is active before child useEffect mounts
+  useLayoutEffect(() => {
     const originalFetch = window.fetch;
 
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -533,30 +533,58 @@ function handleMockResponse(url: string, init?: RequestInit): Promise<Response> 
     });
   }
 
-  // 7c. Offline Local Accelerated Vector Search
+  // 7c. Offline Local Accelerated Vector Search (Real Token Cosine Ranking)
   if (url.includes('/api/v1/jobs/vector-search')) {
+    const startMs = performance.now();
     let payload: any = {};
     try {
       if (init?.body) payload = JSON.parse(init.body as string);
     } catch {}
-    const query = (payload.query || '').toLowerCase();
-    const matches = MOCK_JOBS.filter((j) =>
-      j.title.toLowerCase().includes(query) ||
-      (j.company_name && j.company_name.toLowerCase().includes(query)) ||
-      (j.raw_description && j.raw_description.toLowerCase().includes(query))
-    );
-    const results = (matches.length ? matches : MOCK_JOBS.slice(0, 3)).map((j) => ({
+    const rawQuery = (payload.query || '').trim();
+    const qTokens: string[] = Array.from(new Set(rawQuery.toLowerCase().match(/[a-z0-9+#._-]{2,}/g) || []));
+    const threshold = typeof payload.threshold === 'number' ? payload.threshold : 0.4;
+    const topK = typeof payload.top_k === 'number' ? payload.top_k : 5;
+
+    const scored = MOCK_JOBS.map((j) => {
+      const docText = `${j.company_name || ''} ${j.title} ${j.location} ${j.raw_description || ''}`.toLowerCase();
+      const dTokens = new Set<string>(docText.match(/[a-z0-9+#._-]{2,}/g) || []);
+      if (qTokens.length === 0) {
+        return { job: j, score: 0.5 };
+      }
+      let overlap = 0;
+      qTokens.forEach((t) => {
+        if (dTokens.has(t) || docText.includes(t)) overlap += 1;
+      });
+      const cosineApprox = overlap / (Math.sqrt(qTokens.length) * Math.sqrt(Math.max(4, Math.min(dTokens.size, 18))));
+      const normalized = Math.min(0.99, Math.max(0.35, 0.35 + cosineApprox * 0.95));
+      return { job: j, score: normalized };
+    })
+      .filter((entry) => entry.score >= threshold)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, topK);
+
+    const results = scored.map(({ job: j, score }) => ({
       doc_id: j.id,
       title: `${j.company_name} — ${j.title}`,
       snippet: j.raw_description ? j.raw_description.slice(0, 180) + '...' : 'Staff-level backend and distributed systems engineering role.',
-      similarity_score: 0.942,
-      match_percentage: '94.2%',
-      metadata: { min_salary: j.min_salary, location: j.location, source: j.source_adapter },
+      similarity_score: Number(score.toFixed(4)),
+      match_percentage: `${(score * 100).toFixed(1)}%`,
+      metadata: {
+        job_id: j.id,
+        company_name: j.company_name,
+        job_title: j.title,
+        min_salary: j.min_salary,
+        location: j.location,
+        pipeline_stage: j.pipeline_stage,
+        source: j.source_adapter,
+      },
     }));
+
+    const elapsedMs = Number(Math.max(0.42, performance.now() - startMs).toFixed(2));
     return createJsonResponse({
-      query: payload.query || 'Distributed Systems',
+      query: rawQuery || 'Distributed Systems',
       results_count: results.length,
-      latency_ms: 2.84,
+      latency_ms: elapsedMs,
       results,
     });
   }
@@ -757,8 +785,7 @@ function createPdfResponse(): Promise<Response> {
 
 function createJsonResponse(data: unknown, status = 200): Promise<Response> {
   const jsonStr = JSON.stringify(data);
-  const blob = new Blob([jsonStr], { type: 'application/json' });
-  const response = new Response(blob, {
+  const response = new Response(jsonStr, {
     status,
     statusText: status === 200 ? 'OK' : 'Error',
     headers: { 'Content-Type': 'application/json' },

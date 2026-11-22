@@ -26,7 +26,14 @@ async def upload_resume(
     Securely upload and parse a PDF resume.
     Validates MIME type, PDF magic bytes (%PDF-), 5MB size limit, computes SHA-256 hash.
     """
-    # 1. Resolve candidate profile
+    # 1. Check content-type header before database queries
+    if file.content_type not in ["application/pdf", "application/x-pdf", "binary/octet-stream"]:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Only PDF documents are accepted for resume upload.",
+        )
+
+    # 2. Resolve candidate profile
     if not candidate_id:
         profile = await CandidateService.get_active_profile(db)
         if not profile:
@@ -34,13 +41,6 @@ async def upload_resume(
         cid = profile.id
     else:
         cid = candidate_id
-
-    # 2. Check content-type header
-    if file.content_type not in ["application/pdf", "application/x-pdf", "binary/octet-stream"]:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail="Only PDF documents are accepted for resume upload.",
-        )
 
     # 3. Store and parse
     try:

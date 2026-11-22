@@ -1,9 +1,9 @@
 import os
 import pytest
 import uuid
-from httpx import ASGITransport, AsyncClient
-from app.main import app
-from app.services.interview_prep_service import InterviewPrepService
+from httpx import AsyncClient
+from unittest.mock import AsyncMock, patch
+
 from app.services.tailored_artifact_service import TailoredArtifactService
 
 
@@ -26,8 +26,8 @@ def test_tailored_pdf_generation_primitives(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_interview_prep_api_404_on_invalid_id():
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+async def test_interview_prep_api_404_on_invalid_id(client: AsyncClient):
+    with patch("app.services.discovery_service.DiscoveryService.get_job_by_id", new=AsyncMock(return_value=None)):
         fake_id = uuid.uuid4()
-        response = await ac.get(f"/api/v1/jobs/{fake_id}/interview-prep")
+        response = await client.get(f"/api/v1/jobs/{fake_id}/interview-prep")
         assert response.status_code == 404

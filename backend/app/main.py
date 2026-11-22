@@ -55,9 +55,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; "
                 "img-src 'self' data: https:; "
-                "script-src 'self' 'unsafe-inline'; "
+                "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; "
                 "style-src 'self' 'unsafe-inline'; "
-                "connect-src 'self' http://localhost:* ws://localhost:*; "
+                "connect-src 'self' http://localhost:* ws://localhost:* https://cdn.jsdelivr.net; "
                 "frame-ancestors 'none';"
             )
             response.headers["Permissions-Policy"] = (

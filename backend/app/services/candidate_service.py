@@ -296,7 +296,7 @@ class CandidateService:
                         mime_type="application/pdf",
                         target_role_category="Staff / Senior Software Engineer",
                         is_primary=True,
-                        extracted_text="Staff Software Engineer with 10+ years of high-impact engineering experience.",
+                        parsed_markdown="Staff Software Engineer with 10+ years of high-impact engineering experience.",
                     )
                 )
                 break

@@ -1,4 +1,5 @@
 import uuid
+from types import SimpleNamespace
 import pytest
 from httpx import AsyncClient
 from unittest.mock import AsyncMock, patch
@@ -31,7 +32,7 @@ async def test_generate_outreach_draft_endpoint(client: AsyncClient):
         created_at="2026-11-15T00:00:00Z",
         updated_at="2026-11-15T00:00:00Z",
         recruiter=AsyncMock(full_name="Sarah Connor", contacts=[AsyncMock(contact_type="EMAIL", contact_value="sarah@nexusai.com")]),
-        job=AsyncMock(title="Staff Backend Engineer", company=AsyncMock(name="Nexus AI")),
+        job=AsyncMock(title="Staff Backend Engineer", company=SimpleNamespace(name="Nexus AI")),
     )
 
     with patch(

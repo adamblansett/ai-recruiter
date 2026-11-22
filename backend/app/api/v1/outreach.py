@@ -63,9 +63,9 @@ async def generate_outreach(
     """
     try:
         draft = await OutreachService.generate_draft(db, data)
-        return serialize_draft(draft)
     except ValueError as ve:
         raise HTTPException(status_code=404, detail=str(ve))
+    return serialize_draft(draft)
 
 
 @router.get("", response_model=List[OutreachDraftRead], summary="List Outreach Drafts")

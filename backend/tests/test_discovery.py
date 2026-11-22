@@ -1,4 +1,5 @@
 import uuid
+from types import SimpleNamespace
 import pytest
 from httpx import AsyncClient
 from unittest.mock import AsyncMock, patch
@@ -35,7 +36,7 @@ async def test_manual_job_ingestion(client: AsyncClient):
     mock_job = AsyncMock(
         id=uuid.uuid4(),
         company_id=uuid.uuid4(),
-        company=AsyncMock(name="Synthetix Labs", domain="synthetix.example.com"),
+        company=SimpleNamespace(name="Synthetix Labs", domain="synthetix.example.com"),
         title=manual_data["title"],
         normalized_title=manual_data["title"],
         location=manual_data["location"],
@@ -92,7 +93,7 @@ async def test_update_job_stage(client: AsyncClient):
     mock_job = AsyncMock(
         id=job_id,
         company_id=uuid.uuid4(),
-        company=AsyncMock(name="Acme Corp", domain="acme.com"),
+        company=SimpleNamespace(name="Acme Corp", domain="acme.com"),
         title="Lead Python Architect",
         normalized_title="Lead Python Architect",
         location="Remote",
