@@ -26,9 +26,8 @@ jobs:
           pip install "./backend[dev]"
 
       - name: Run Backend Pytest Suite
-        run: |
-          export PYTHONPATH=$PYTHONPATH:$(pwd)/backend
-          pytest backend/tests -v
+        working-directory: backend
+        run: pytest tests -v
 
       - name: Run End-to-End & Security Verification Suite
         run: python scripts/verify_e2e_integration.py

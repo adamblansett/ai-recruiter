@@ -5,8 +5,10 @@ import uuid
 from typing import Dict, List, Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.config import settings
+from app.core.security import sanitize_filename
 from app.models.job import JobOpportunity
 from app.services.candidate_service import CandidateService
 
@@ -18,6 +20,16 @@ class TailoredArtifactService:
     Generates role-specific, tailored single-page PDF resumes and cover letters
     dynamically aligned to target company requirements and job descriptions.
     """
+
+    @staticmethod
+    def _safe_output_path(out_dir: str, filename: str) -> str:
+        """Resolves output artifact path and enforces containment within out_dir."""
+        base_dir = os.path.abspath(out_dir)
+        os.makedirs(base_dir, exist_ok=True)
+        target_path = os.path.abspath(os.path.join(base_dir, filename))
+        if os.path.commonpath([base_dir, target_path]) != base_dir:
+            raise ValueError("Unsafe artifact output path rejected.")
+        return target_path
 
     @classmethod
     def _render_pdf(cls, output_path: str, title: str, subtitle: str, sections: Dict[str, List[str]]):
@@ -77,8 +89,12 @@ class TailoredArtifactService:
         db: AsyncSession,
         job_id: uuid.UUID,
     ) -> Dict[str, str]:
-        # 1. Fetch Job
-        stmt = select(JobOpportunity).where(JobOpportunity.id == job_id)
+        # 1. Fetch Job with company relation preloaded
+        stmt = (
+            select(JobOpportunity)
+            .options(selectinload(JobOpportunity.company))
+            .where(JobOpportunity.id == job_id)
+        )
         res = await db.execute(stmt)
         job = res.scalars().first()
         if not job:
@@ -130,9 +146,9 @@ class TailoredArtifactService:
 
         # 5. Write Tailored PDF Resume
         out_dir = os.path.join(settings.UPLOAD_DIR, "tailored")
-        os.makedirs(out_dir, exist_ok=True)
-        resume_filename = f"Adam_Blansett_Resume_{job.company.name if job.company else 'Tailored'}_{uuid.uuid4().hex[:6]}.pdf"
-        resume_filepath = os.path.join(out_dir, resume_filename)
+        safe_company = sanitize_filename(company_name, fallback="Tailored")
+        resume_filename = f"Adam_Blansett_Resume_{safe_company}_{uuid.uuid4().hex[:6]}.pdf"
+        resume_filepath = cls._safe_output_path(out_dir, resume_filename)
 
         cls._render_pdf(
             output_path=resume_filepath,
@@ -163,7 +179,8 @@ class TailoredArtifactService:
             f"Staff & Senior Software Engineer"
         )
 
-        cover_letter_path = os.path.join(out_dir, f"Cover_Letter_{company_name}_{uuid.uuid4().hex[:6]}.md")
+        cover_letter_filename = f"Cover_Letter_{safe_company}_{uuid.uuid4().hex[:6]}.md"
+        cover_letter_path = cls._safe_output_path(out_dir, cover_letter_filename)
         with open(cover_letter_path, "w", encoding="utf-8") as f:
             f.write(cover_letter_markdown)
 
@@ -189,7 +206,11 @@ class TailoredArtifactService:
         Generates an Executive Architectural Interview Dossier (PDF 1.4)
         tailored for final-round panel interviews with CTOs and VPs of Engineering.
         """
-        stmt = select(JobOpportunity).where(JobOpportunity.id == job_id)
+        stmt = (
+            select(JobOpportunity)
+            .options(selectinload(JobOpportunity.company))
+            .where(JobOpportunity.id == job_id)
+        )
         res = await db.execute(stmt)
         job = res.scalars().first()
         if not job:
@@ -199,9 +220,9 @@ class TailoredArtifactService:
         job_title = job.title or "Staff Software Engineer"
 
         out_dir = out_dir or settings.UPLOAD_DIR
-        os.makedirs(out_dir, exist_ok=True)
-        filename = f"Executive_Dossier_{company_name}_{uuid.uuid4().hex[:6]}.pdf"
-        dossier_filepath = os.path.join(out_dir, filename)
+        safe_company = sanitize_filename(company_name, fallback="Enterprise")
+        filename = f"Executive_Dossier_{safe_company}_{uuid.uuid4().hex[:6]}.pdf"
+        dossier_filepath = cls._safe_output_path(out_dir, filename)
 
         dossier_sections = {
             "Executive Architectural Profile": [

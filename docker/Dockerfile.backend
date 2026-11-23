@@ -16,6 +16,14 @@ COPY backend /app/
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -e .
 
+# Run application as non-root user with writable workspace directories
+RUN adduser --disabled-password --gecos "" appuser && \
+    mkdir -p /app/uploads && \
+    chown -R appuser:appuser /app
+
+ENV PATH="/home/appuser/.local/bin:$PATH"
+USER appuser
+
 EXPOSE 8000
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,3 +1,4 @@
+import json
 import os
 from typing import List, Optional, Union
 from pydantic import Field, field_validator
@@ -72,6 +73,44 @@ class Settings(BaseSettings):
                     "SECRET_KEY must be a cryptographically secure secret (>= 32 chars) in production."
                 )
         return v
+
+    @field_validator("ENCRYPTION_KEY")
+    @classmethod
+    def validate_encryption_key(cls, v: str) -> str:
+        env = os.getenv("APP_ENV", "development").lower()
+        default_key = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        if env == "production":
+            if v == default_key or len(v) < 32:
+                raise ValueError(
+                    "CRITICAL SECURITY CONFIGURATION ERROR: "
+                    "ENCRYPTION_KEY must be replaced with a cryptographically random >= 32 char secret in production."
+                )
+        return v
+
+    @field_validator("ALLOWED_HOSTS", mode="before")
+    @classmethod
+    def assemble_allowed_hosts(cls, v: Union[str, List[str]]) -> List[str]:
+        if isinstance(v, str):
+            stripped = v.strip()
+            if stripped.startswith("["):
+                try:
+                    parsed = json.loads(stripped)
+                    hosts = [str(item).strip() for item in parsed if str(item).strip()]
+                except Exception:
+                    hosts = ["*"]
+            else:
+                hosts = [i.strip() for i in stripped.split(",") if i.strip()]
+        elif isinstance(v, list):
+            hosts = [str(i).strip() for i in v if str(i).strip()]
+        else:
+            hosts = ["*"]
+
+        env = os.getenv("APP_ENV", "development").lower()
+        if env == "production" and (not hosts or "*" in hosts):
+            raise ValueError(
+                "CRITICAL SECURITY VIOLATION: Wildcard '*' ALLOWED_HOSTS is strictly forbidden in production."
+            )
+        return hosts or ["*"]
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

@@ -3,10 +3,93 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api.v1.router import api_router
 from app.config import settings
 from app.core.logging import setup_logging
+
+
+class _PayloadTooLargeError(Exception):
+    """Internal signal raised when streamed request bytes exceed MAX_REQUEST_BODY_BYTES."""
+
+
+class RequestSizeLimitMiddleware:
+    """Pure ASGI middleware enforcing request body limits on both Content-Length and chunked streams."""
+
+    def __init__(self, app, max_bytes: int):
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        for key, value in scope.get("headers", []):
+            if key.lower() == b"content-length":
+                try:
+                    length = int(value.decode("ascii"))
+                except (UnicodeDecodeError, ValueError):
+                    resp = JSONResponse(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        content={"detail": "Invalid Content-Length header."},
+                    )
+                    await resp(scope, receive, send)
+                    return
+                if length < 0:
+                    resp = JSONResponse(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        content={"detail": "Invalid Content-Length header."},
+                    )
+                    await resp(scope, receive, send)
+                    return
+                if length > self.max_bytes:
+                    resp = JSONResponse(
+                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        content={
+                            "detail": f"Payload too large. Maximum permissible size is {self.max_bytes // (1024 * 1024)}MB."
+                        },
+                    )
+                    await resp(scope, receive, send)
+                    return
+
+        total_bytes = 0
+        response_started = False
+        too_large = False
+
+        async def limited_receive():
+            nonlocal total_bytes, too_large
+            message = await receive()
+            if message["type"] == "http.request":
+                total_bytes += len(message.get("body", b""))
+                if total_bytes > self.max_bytes:
+                    too_large = True
+                    raise _PayloadTooLargeError()
+            return message
+
+        async def send_wrapper(message):
+            nonlocal response_started
+            if too_large:
+                return
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, send_wrapper)
+        except _PayloadTooLargeError:
+            pass
+
+        if too_large and not response_started:
+            resp = JSONResponse(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                content={
+                    "detail": f"Payload too large. Maximum permissible size is {self.max_bytes // (1024 * 1024)}MB."
+                },
+            )
+            await resp(scope, receive, send)
+        return
 
 
 @asynccontextmanager
@@ -29,20 +112,6 @@ app = FastAPI(
 # 1. Security Headers & Defense-in-Depth Middleware
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        # Enforce Request Body Size Limit to prevent memory exhaustion & DoS
-        content_length = request.headers.get("content-length")
-        if content_length:
-            try:
-                if int(content_length) > settings.MAX_REQUEST_BODY_BYTES:
-                    return JSONResponse(
-                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                        content={
-                            "detail": f"Payload too large. Maximum permissible size is {settings.MAX_REQUEST_BODY_BYTES // (1024*1024)}MB."
-                        },
-                    )
-            except ValueError:
-                pass
-
         # Process request
         response: Response = await call_next(request)
 
@@ -75,7 +144,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
+app.add_middleware(RequestSizeLimitMiddleware, max_bytes=settings.MAX_REQUEST_BODY_BYTES)
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.ALLOWED_HOSTS)
 
 # 2. CORS Middleware
 app.add_middleware(

@@ -1,7 +1,9 @@
 import uuid
 from datetime import datetime
 from typing import List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.core.security import validate_http_url
 
 
 # ================= Company Schemas =================
@@ -42,6 +44,14 @@ class JobOpportunityCreate(JobOpportunityBase):
     external_job_id: Optional[str] = None
     published_at: Optional[datetime] = None
 
+    @field_validator("source_url")
+    @classmethod
+    def check_source_url(cls, v: str) -> str:
+        validated = validate_http_url(v)
+        if not validated:
+            raise ValueError("source_url must use http:// or https:// scheme with a valid host.")
+        return validated
+
 
 class ManualJobCreate(BaseModel):
     title: str = Field(..., min_length=2, max_length=250)
@@ -55,6 +65,14 @@ class ManualJobCreate(BaseModel):
     currency: str = "USD"
     source_url: str = Field(..., min_length=5)
     raw_description: str = Field(..., min_length=10)
+
+    @field_validator("source_url")
+    @classmethod
+    def check_source_url(cls, v: str) -> str:
+        validated = validate_http_url(v)
+        if not validated:
+            raise ValueError("source_url must use http:// or https:// scheme with a valid host.")
+        return validated
 
 
 class JobStageUpdate(BaseModel):

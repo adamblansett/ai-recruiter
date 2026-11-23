@@ -4,6 +4,7 @@ from typing import Dict, List, Optional
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.job import JobOpportunity
 
@@ -42,8 +43,12 @@ class CompanyIntelligenceService:
         db: AsyncSession,
         job_id: uuid.UUID,
     ) -> CompanyDossier:
-        # 1. Fetch Job
-        stmt = select(JobOpportunity).where(JobOpportunity.id == job_id)
+        # 1. Fetch Job with company preloaded
+        stmt = (
+            select(JobOpportunity)
+            .options(selectinload(JobOpportunity.company))
+            .where(JobOpportunity.id == job_id)
+        )
         res = await db.execute(stmt)
         job = res.scalars().first()
         if not job:

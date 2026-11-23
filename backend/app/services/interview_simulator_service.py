@@ -4,6 +4,7 @@ from typing import Dict, List, Optional
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.job import JobOpportunity
 
@@ -61,7 +62,11 @@ class InterviewSimulatorService:
         job_id: uuid.UUID,
         track: str = "distributed_systems",
     ) -> InterviewQuestion:
-        stmt = select(JobOpportunity).where(JobOpportunity.id == job_id)
+        stmt = (
+            select(JobOpportunity)
+            .options(selectinload(JobOpportunity.company))
+            .where(JobOpportunity.id == job_id)
+        )
         res = await db.execute(stmt)
         job = res.scalars().first()
 

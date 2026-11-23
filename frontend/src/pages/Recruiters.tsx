@@ -1,4 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react';
+import { toSafeHttpUrl } from '../utils/url';
 import { 
   Building, 
   ExternalLink, 
@@ -232,18 +233,21 @@ export function RecruitersPage() {
 
               {/* Card Footer Actions */}
               <div className="border-t border-slate-800/80 pt-3 flex items-center justify-between text-xs">
-                {r.linkedin_url ? (
-                  <a
-                    href={r.linkedin_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-indigo-400 hover:underline"
-                  >
-                    LinkedIn <ExternalLink className="w-3 h-3" />
-                  </a>
-                ) : (
-                  <span className="text-slate-600 text-[11px]">No public link</span>
-                )}
+                {(() => {
+                  const safeLinkedinUrl = toSafeHttpUrl(r.linkedin_url);
+                  return safeLinkedinUrl ? (
+                    <a
+                      href={safeLinkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1 text-indigo-400 hover:underline"
+                    >
+                      LinkedIn <ExternalLink className="w-3 h-3" />
+                    </a>
+                  ) : (
+                    <span className="text-slate-600 text-[11px]">No public link</span>
+                  );
+                })()}
 
                 <button
                   onClick={() => {

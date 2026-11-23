@@ -282,6 +282,19 @@ class ApplicationAutofillService:
             dry_run=True,
         )
 
+    _SAFE_SLUG_RE = re.compile(r"^[a-zA-Z0-9._-]{1,120}$")
+
+    @staticmethod
+    def _valid_slug(val: Optional[str]) -> Optional[str]:
+        if not val or not isinstance(val, str):
+            return None
+        cleaned = val.strip()
+        if ".." in cleaned:
+            return None
+        if ApplicationAutofillService._SAFE_SLUG_RE.match(cleaned):
+            return cleaned
+        return None
+
     @staticmethod
     def parse_ats_url(url: Optional[str]) -> Tuple[str, Optional[str], Optional[str]]:
         """
@@ -294,23 +307,30 @@ class ApplicationAutofillService:
         if not url:
             return "generic", None, None
 
-        parsed = urlparse(url)
+        parsed = urlparse(url.strip())
+        if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+            return "generic", None, None
+
         host = (parsed.hostname or "").lower()
         parts = [p for p in parsed.path.strip("/").split("/") if p]
 
-        if "greenhouse.io" in host:
+        if host == "greenhouse.io" or host.endswith(".greenhouse.io"):
+            slug = ApplicationAutofillService._valid_slug(parts[0]) if len(parts) >= 1 else None
+            if len(parts) >= 1 and slug is None:
+                return "greenhouse", None, None
             if len(parts) >= 3 and parts[1] == "jobs":
-                return "greenhouse", parts[0], parts[2]
-            if len(parts) >= 1:
-                return "greenhouse", parts[0], None
-            return "greenhouse", None, None
+                ext_id = ApplicationAutofillService._valid_slug(parts[2])
+                return "greenhouse", slug, ext_id
+            return "greenhouse", slug, None
 
-        if "lever.co" in host:
+        if host == "lever.co" or host.endswith(".lever.co"):
+            slug = ApplicationAutofillService._valid_slug(parts[0]) if len(parts) >= 1 else None
+            if len(parts) >= 1 and slug is None:
+                return "lever", None, None
             if len(parts) >= 2:
-                return "lever", parts[0], parts[1]
-            if len(parts) == 1:
-                return "lever", parts[0], None
-            return "lever", None, None
+                ext_id = ApplicationAutofillService._valid_slug(parts[1])
+                return "lever", slug, ext_id
+            return "lever", slug, None
 
         return "generic", None, None
 
@@ -328,7 +348,9 @@ class ApplicationAutofillService:
         to retrieve actual ATS custom application questions and synthesize safe answers.
         Returns [] cleanly if offline or if no custom questions are exposed.
         """
-        if httpx is None or not company_slug or not external_job_id:
+        safe_slug = cls._valid_slug(company_slug)
+        safe_job_id = cls._valid_slug(external_job_id)
+        if httpx is None or not safe_slug or not safe_job_id:
             return []
 
         standard_names = {
@@ -345,7 +367,7 @@ class ApplicationAutofillService:
         try:
             async with httpx.AsyncClient(timeout=4.0) as client:
                 if "greenhouse" in ats_platform.lower():
-                    api_url = f"https://boards-api.greenhouse.io/v1/boards/{company_slug}/jobs/{external_job_id}?questions=true"
+                    api_url = f"https://boards-api.greenhouse.io/v1/boards/{safe_slug}/jobs/{safe_job_id}?questions=true"
                     res = await client.get(api_url)
                     if res.status_code != 200:
                         return []
@@ -373,7 +395,7 @@ class ApplicationAutofillService:
                         )
 
                 elif "lever" in ats_platform.lower():
-                    api_url = f"https://api.lever.co/v0/postings/{company_slug}/{external_job_id}?mode=json"
+                    api_url = f"https://api.lever.co/v0/postings/{safe_slug}/{safe_job_id}?mode=json"
                     res = await client.get(api_url)
                     if res.status_code != 200:
                         return []

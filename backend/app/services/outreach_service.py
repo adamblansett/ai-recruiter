@@ -1,3 +1,4 @@
+import html
 import logging
 import os
 import uuid
@@ -158,7 +159,8 @@ Guidelines:
         except Exception as e:
             logger.warning(f"AI draft generation fallback used: {e}")
 
-        body_html = f"<div style='font-family: sans-serif; font-size: 14px; line-height: 1.6; color: #1e293b; white-space: pre-wrap;'>{body_text}</div>"
+        escaped_body = html.escape(body_text)
+        body_html = f"<div style='font-family: sans-serif; font-size: 14px; line-height: 1.6; color: #1e293b; white-space: pre-wrap;'>{escaped_body}</div>"
 
         draft = OutreachDraft(
             job_id=job.id,
@@ -176,7 +178,12 @@ Guidelines:
         # Advance job stage to OUTREACH_DRAFTED
         job.pipeline_stage = "OUTREACH_DRAFTED"
         await db.commit()
+        loaded = await cls.get_draft_by_id(db, draft.id)
+        if loaded:
+            return loaded
         await db.refresh(draft)
+        draft.job = job
+        draft.recruiter = recruiter
         return draft
 
     @classmethod
@@ -194,7 +201,8 @@ Guidelines:
             draft.subject = data.subject
         if data.body_markdown is not None:
             draft.body_markdown = data.body_markdown
-            draft.body_html = f"<div style='font-family: sans-serif; font-size: 14px; line-height: 1.6; color: #1e293b; white-space: pre-wrap;'>{data.body_markdown}</div>"
+            escaped_md = html.escape(data.body_markdown)
+            draft.body_html = f"<div style='font-family: sans-serif; font-size: 14px; line-height: 1.6; color: #1e293b; white-space: pre-wrap;'>{escaped_md}</div>"
         if data.resume_id is not None:
             draft.resume_id = data.resume_id
 
@@ -223,8 +231,10 @@ Guidelines:
 
         # 1. Resolve recipient email
         recruiter = draft.recruiter
-        contact = next((c for c in recruiter.contacts if c.contact_type == "EMAIL"), None)
-        recipient_email = contact.contact_value if contact else "recruiter@example.com"
+        contact = next((c for c in recruiter.contacts if c.contact_type == "EMAIL"), None) if recruiter else None
+        if not contact or not contact.contact_value:
+            raise ValueError("Recruiter has no email contact configured; cannot send outreach.")
+        recipient_email = contact.contact_value
 
         # 2. Prepare Attachments (PDF Resume if selected)
         attachments: List[EmailAttachment] = []

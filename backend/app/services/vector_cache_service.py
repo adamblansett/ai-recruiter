@@ -11,12 +11,14 @@ import logging
 import math
 import os
 import re
+import tempfile
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("vector_cache_service")
 
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+APP_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT_DIR = os.path.dirname(APP_DIR)
 DATA_DIR = os.path.join(ROOT_DIR, "data")
 CACHE_FILE = os.path.join(DATA_DIR, "vector_cache.json")
 
@@ -70,18 +72,38 @@ class VectorCacheService:
         return max(0.0, min(1.0, (dot + 1.0) / 2.0))
 
     @classmethod
+    def _resolve_cache_paths(cls) -> Tuple[str, str]:
+        """Resolve a writable cache directory on both local host checkouts and non-root containers."""
+        candidates: List[str] = []
+        if os.path.abspath(ROOT_DIR) != os.path.abspath(os.sep):
+            candidates.append(DATA_DIR)
+        candidates.append(os.path.join(APP_DIR, "uploads", "vector_cache"))
+        candidates.append(os.path.join(tempfile.gettempdir(), "ai_recruiter_vector_cache"))
+
+        for candidate in candidates:
+            try:
+                os.makedirs(candidate, exist_ok=True)
+                if os.access(candidate, os.W_OK):
+                    return candidate, os.path.join(candidate, "vector_cache.json")
+            except OSError:
+                continue
+
+        fallback = tempfile.gettempdir()
+        return fallback, os.path.join(fallback, "vector_cache.json")
+
+    @classmethod
     def initialize(cls) -> None:
         """Loads cached vectors from disk or warms up default candidate background."""
         if cls._is_initialized and cls._index:
             return
 
-        os.makedirs(DATA_DIR, exist_ok=True)
-        if os.path.exists(CACHE_FILE):
+        _, cache_file = cls._resolve_cache_paths()
+        if os.path.exists(cache_file):
             try:
-                with open(CACHE_FILE, "r", encoding="utf-8") as f:
+                with open(cache_file, "r", encoding="utf-8") as f:
                     cls._index = json.load(f)
                     cls._is_initialized = True
-                    logger.info(f"Loaded {len(cls._index)} cached vectors from {CACHE_FILE}")
+                    logger.info(f"Loaded {len(cls._index)} cached vectors from {cache_file}")
                     return
             except Exception as e:
                 logger.warning(f"Could not load vector cache: {e}")
@@ -172,7 +194,8 @@ class VectorCacheService:
     def save(cls) -> None:
         """Persists vector cache to disk."""
         try:
-            with open(CACHE_FILE, "w", encoding="utf-8") as f:
+            _, cache_file = cls._resolve_cache_paths()
+            with open(cache_file, "w", encoding="utf-8") as f:
                 json.dump(cls._index, f, indent=2)
         except Exception as e:
             logger.error(f"Failed to persist vector cache: {e}")

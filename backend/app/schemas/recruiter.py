@@ -1,7 +1,9 @@
 import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.core.security import validate_http_url
 
 
 # ================= Contacts =================
@@ -43,6 +45,11 @@ class RecruiterCreate(RecruiterBase):
     company_name: Optional[str] = None
     company_domain: Optional[str] = None
     initial_email: Optional[str] = None
+
+    @field_validator("linkedin_url", "public_profile_url")
+    @classmethod
+    def check_profile_urls(cls, v: Optional[str]) -> Optional[str]:
+        return validate_http_url(v)
 
 
 class RecruiterRead(RecruiterBase):

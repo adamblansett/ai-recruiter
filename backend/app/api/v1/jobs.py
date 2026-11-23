@@ -9,6 +9,7 @@ from app.adapters.jobs.greenhouse_adapter import GreenhouseBoardAdapter
 from app.adapters.jobs.lever_adapter import LeverBoardAdapter
 from app.adapters.jobs.registry import job_adapter_registry
 from app.core.database import get_db
+from app.core.security import sanitize_filename, validate_http_url
 from app.schemas.interview_prep import InterviewPrepPlan
 from app.schemas.job import (
     JobDiscoveryResult,
@@ -44,14 +45,14 @@ from app.services.application_autofill_service import (
     AutofillSubmitResult,
 )
 from app.services.tailored_artifact_service import TailoredArtifactService
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 router = APIRouter(tags=["Job Opportunities"])
 
 
 class AddTargetBoardPayload(BaseModel):
     adapter_type: str = Field(..., description="'greenhouse' or 'lever'")
-    company_slug: str = Field(..., min_length=2, max_length=100)
+    company_slug: str = Field(..., min_length=2, max_length=100, pattern=r"^[a-zA-Z0-9_-]+$")
 
 
 def serialize_job(job) -> JobOpportunityRead:
@@ -219,9 +220,13 @@ async def download_tailored_resume(
     db: AsyncSession = Depends(get_db),
 ):
     """Download the generated role-specific tailored PDF resume."""
-    artifacts = await TailoredArtifactService.generate_tailored_artifacts(db, job_id)
+    try:
+        artifacts = await TailoredArtifactService.generate_tailored_artifacts(db, job_id)
+    except ValueError as ve:
+        raise HTTPException(status_code=404, detail=str(ve))
     pdf_path = artifacts["resume_pdf_path"]
-    filename = f"Adam_Blansett_{artifacts['company_name']}_Tailored_Resume.pdf"
+    safe_company = sanitize_filename(artifacts.get("company_name"), fallback="Tailored")
+    filename = f"Adam_Blansett_{safe_company}_Tailored_Resume.pdf"
     return FileResponse(
         path=pdf_path,
         media_type="application/pdf",
@@ -235,9 +240,13 @@ async def download_executive_dossier(
     db: AsyncSession = Depends(get_db),
 ):
     """Download the executive architectural briefing dossier PDF for final-round panel interviews."""
-    dossier_meta = await TailoredArtifactService.generate_executive_dossier_pdf(db, job_id)
+    try:
+        dossier_meta = await TailoredArtifactService.generate_executive_dossier_pdf(db, job_id)
+    except ValueError as ve:
+        raise HTTPException(status_code=404, detail=str(ve))
     pdf_path = dossier_meta["dossier_pdf_path"]
-    filename = f"Adam_Blansett_{dossier_meta['company_name']}_Executive_Dossier.pdf"
+    safe_company = sanitize_filename(dossier_meta.get("company_name"), fallback="Enterprise")
+    filename = f"Adam_Blansett_{safe_company}_Executive_Dossier.pdf"
     return FileResponse(
         path=pdf_path,
         media_type="application/pdf",
@@ -347,6 +356,14 @@ class AutofillByUrlPayload(BaseModel):
     url: str = Field(..., min_length=5, description="Target Greenhouse/Lever/ATS job URL")
     title: Optional[str] = Field(None, description="Optional scraped job title")
     company_name: Optional[str] = Field(None, description="Optional scraped company name")
+
+    @field_validator("url")
+    @classmethod
+    def check_url(cls, v: str) -> str:
+        validated = validate_http_url(v)
+        if not validated:
+            raise ValueError("A valid http:// or https:// URL is required.")
+        return validated
 
 
 @router.post("/autofill-by-url", response_model=AutofillApplicationPreview, summary="Generate ATS Auto-Fill Payload from Posting URL")

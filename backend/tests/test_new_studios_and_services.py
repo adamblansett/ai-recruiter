@@ -1,8 +1,12 @@
+import os
 import uuid
+from types import SimpleNamespace
 import pytest
 from httpx import AsyncClient
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from app.config import settings
+from app.schemas.outreach import OutreachApprovalRequest, OutreachDraftUpdate
 from app.services.application_autofill_service import (
     ApplicationAutofillService,
     AutofillSubmitRequest,
@@ -13,6 +17,8 @@ from app.services.negotiation_simulator_service import (
     StartNegotiationPayload,
     SubmitCounterPayload,
 )
+from app.services.outreach_service import OutreachService
+from app.services.tailored_artifact_service import TailoredArtifactService
 from app.services.vector_cache_service import VectorCacheService
 
 
@@ -267,3 +273,114 @@ def test_negotiation_personas_and_evaluation():
         )
     )
     assert weak_res.overall_tactical_score < 80
+
+
+@pytest.mark.asyncio
+async def test_ats_host_slug_and_url_schema_guards(client: AsyncClient):
+    assert ApplicationAutofillService.parse_ats_url("https://evilgreenhouse.io/acme/jobs/123")[0] == "generic"
+    assert ApplicationAutofillService.parse_ats_url("https://greenhouse.io.evil.com/acme/jobs/123")[0] == "generic"
+    assert ApplicationAutofillService.parse_ats_url("https://boards.greenhouse.io/../jobs/123") == ("greenhouse", None, None)
+
+    bad_slug = await client.post(
+        "/api/v1/jobs/adapters/target",
+        json={"adapter_type": "greenhouse", "company_slug": "../evil"},
+    )
+    assert bad_slug.status_code == 422
+
+    bad_job_url = await client.post(
+        "/api/v1/jobs/manual",
+        json={
+            "title": "Staff Backend Engineer",
+            "company_name": "Acme",
+            "source_url": "javascript:alert(1)",
+            "raw_description": "Distributed Python and FastAPI backend engineering role.",
+        },
+    )
+    assert bad_job_url.status_code == 422
+
+    bad_recruiter_url = await client.post(
+        "/api/v1/recruiters",
+        json={
+            "full_name": "Jane Doe",
+            "title": "Technical Recruiter",
+            "company_name": "Acme",
+            "linkedin_url": "javascript:alert(document.domain)",
+        },
+    )
+    assert bad_recruiter_url.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_outreach_html_escaping_and_missing_email_guard(mock_db_session):
+    draft = SimpleNamespace(
+        id=uuid.uuid4(),
+        subject="Original",
+        body_markdown="Original body",
+        body_html="<div>Original body</div>",
+        resume_id=None,
+    )
+    with patch.object(OutreachService, "get_draft_by_id", new=AsyncMock(return_value=draft)):
+        updated = await OutreachService.update_draft(
+            mock_db_session,
+            draft.id,
+            OutreachDraftUpdate(body_markdown="<script>alert('xss')</script>Hello!"),
+        )
+        assert updated is not None
+        assert "<script>" not in updated.body_html
+        assert "&lt;script&gt;" in updated.body_html
+
+    draft_no_email = SimpleNamespace(
+        id=uuid.uuid4(),
+        status="AWAITING_APPROVAL",
+        recruiter=SimpleNamespace(full_name="No Email Recruiter", contacts=[]),
+        resume_id=None,
+        subject="Hello",
+        body_markdown="Hi",
+        body_html="<div>Hi</div>",
+        channel="GMAIL",
+        job=SimpleNamespace(pipeline_stage="OUTREACH_DRAFTED"),
+    )
+    with patch.object(OutreachService, "get_draft_by_id", new=AsyncMock(return_value=draft_no_email)):
+        with pytest.raises(ValueError, match="no email contact"):
+            await OutreachService.approve_and_send(
+                mock_db_session,
+                draft_no_email.id,
+                OutreachApprovalRequest(approval_notes="Approved"),
+            )
+
+
+@pytest.mark.asyncio
+async def test_artifact_download_404_and_safe_sanitized_paths(client: AsyncClient, mock_db_session, tmp_path):
+    missing_id = uuid.uuid4()
+    res_resume = await client.get(f"/api/v1/jobs/{missing_id}/tailored-resume/download")
+    assert res_resume.status_code == 404
+
+    res_dossier = await client.get(f"/api/v1/jobs/{missing_id}/executive-dossier/download")
+    assert res_dossier.status_code == 404
+
+    job = SimpleNamespace(
+        id=uuid.uuid4(),
+        title="Principal Systems Engineer",
+        cleaned_description="Python FastAPI PostgreSQL Kafka distributed backend architecture.",
+        company=SimpleNamespace(name="../../Evil/Corp"),
+    )
+    scalars_mock = MagicMock()
+    scalars_mock.first.return_value = job
+    exec_res = MagicMock()
+    exec_res.scalars.return_value = scalars_mock
+    mock_db_session.execute = AsyncMock(return_value=exec_res)
+
+    fake_profile = SimpleNamespace(
+        skills=[SimpleNamespace(name="Python", years_experience=10.0, proficiency_level="EXPERT", category="Backend")]
+    )
+    with patch.object(settings, "UPLOAD_DIR", str(tmp_path)), \
+         patch("app.services.candidate_service.CandidateService.get_active_profile", new=AsyncMock(return_value=fake_profile)):
+        artifacts = await TailoredArtifactService.generate_tailored_artifacts(mock_db_session, job.id)
+        dossier = await TailoredArtifactService.generate_executive_dossier_pdf(mock_db_session, job.id, out_dir=str(tmp_path))
+
+        for path_str in (artifacts["resume_pdf_path"], artifacts["cover_letter_path"], dossier["dossier_pdf_path"]):
+            abs_out = os.path.abspath(str(tmp_path))
+            abs_file = os.path.abspath(path_str)
+            assert os.path.commonpath([abs_out, abs_file]) == abs_out
+            assert ".." not in os.path.basename(abs_file)
+            assert os.path.exists(abs_file)

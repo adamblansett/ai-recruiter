@@ -3,6 +3,7 @@ import uuid
 from typing import List
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.job import JobOpportunity
 from app.schemas.interview_prep import (
@@ -28,8 +29,12 @@ class InterviewPrepService:
         db: AsyncSession,
         job_id: uuid.UUID,
     ) -> InterviewPrepPlan:
-        # 1. Fetch Job
-        stmt = select(JobOpportunity).where(JobOpportunity.id == job_id)
+        # 1. Fetch Job with company preloaded
+        stmt = (
+            select(JobOpportunity)
+            .options(selectinload(JobOpportunity.company))
+            .where(JobOpportunity.id == job_id)
+        )
         res = await db.execute(stmt)
         job = res.scalars().first()
         if not job:

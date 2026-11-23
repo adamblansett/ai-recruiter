@@ -1,8 +1,10 @@
+from unittest.mock import patch
 import pytest
 from httpx import AsyncClient
 from jose import jwt
 
-from app.config import settings
+from app.config import Settings, settings
+from app.core import security
 from app.core.security import (
     JWT_AUDIENCE,
     JWT_ISSUER,
@@ -15,7 +17,9 @@ from app.core.security import (
     is_safe_redirect_url,
     is_token_revoked,
     revoke_token,
+    sanitize_filename,
     sanitize_input,
+    validate_http_url,
     verify_csrf_state,
     verify_password,
 )
@@ -132,3 +136,93 @@ async def test_security_headers_and_body_size_limit(client: AsyncClient):
         json={},
     )
     assert oversized.status_code == 413
+
+
+def test_hardened_redirect_filename_and_url_validators():
+    assert is_safe_redirect_url("javascript://localhost/%0aalert(1)", allowed_hosts=["localhost"]) is False
+    assert is_safe_redirect_url("/\\evil.com") is False
+    assert is_safe_redirect_url("https://LOCALHOST/profile", allowed_hosts=["localhost"]) is True
+
+    assert "/" not in sanitize_filename("../../etc/passwd")
+    assert ".." not in sanitize_filename("../../etc/passwd")
+    assert sanitize_filename("..") == "file"
+
+    assert validate_http_url("https://example.com/jobs/1") == "https://example.com/jobs/1"
+    assert validate_http_url("   ") is None
+    with pytest.raises(ValueError):
+        validate_http_url("javascript:alert(1)")
+    with pytest.raises(ValueError):
+        validate_http_url("https://example.com/bad url")
+
+
+def test_stdlib_crypto_and_jwt_fallback_hardening():
+    plaintext = "A" * 96
+    with patch.object(security, "AESGCM", None):
+        encrypted = encrypt_secret(plaintext)
+        cipher_only = encrypted[16:-16]
+        assert len(cipher_only) == 96
+        # Non-repeating keystream blocks for identical plaintext bytes
+        assert cipher_only[:32] != cipher_only[32:64]
+        assert cipher_only[32:64] != cipher_only[64:96]
+        assert decrypt_secret(encrypted) == plaintext
+
+    with patch.object(security, "jwt", None):
+        valid_token = create_access_token("fallback-user")
+        assert decode_access_token(valid_token)["sub"] == "fallback-user"
+
+        wrong_alg = jwt.encode(
+            {"sub": "x", "iss": JWT_ISSUER, "aud": JWT_AUDIENCE, "exp": 9999999999},
+            settings.SECRET_KEY,
+            algorithm="HS384",
+        )
+        with pytest.raises(ValueError, match="algorithm"):
+            decode_access_token(wrong_alg)
+
+        wrong_iss = jwt.encode(
+            {"sub": "x", "iss": "evil-issuer", "aud": JWT_AUDIENCE, "exp": 9999999999},
+            settings.SECRET_KEY,
+            algorithm="HS256",
+        )
+        with pytest.raises(ValueError, match="issuer"):
+            decode_access_token(wrong_iss)
+
+
+def test_production_config_enforces_encryption_key_and_allowed_hosts(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    with pytest.raises(ValueError, match="ENCRYPTION_KEY"):
+        Settings(
+            SECRET_KEY="prod-super-strong-secret-key-at-least-32-chars",
+            ENCRYPTION_KEY="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            ALLOWED_HOSTS=["api.example.com"],
+            CORS_ORIGINS=["https://app.example.com"],
+        )
+
+    with pytest.raises(ValueError, match="ALLOWED_HOSTS"):
+        Settings(
+            SECRET_KEY="prod-super-strong-secret-key-at-least-32-chars",
+            ENCRYPTION_KEY="custom-prod-encryption-key-at-least-32-chars",
+            ALLOWED_HOSTS=["*"],
+            CORS_ORIGINS=["https://app.example.com"],
+        )
+
+
+@pytest.mark.asyncio
+async def test_malformed_content_length_and_streaming_body_limit(client: AsyncClient):
+    bad_len = await client.post(
+        "/api/v1/offers/evaluate",
+        headers={"Content-Length": "not-a-number"},
+        content=b"{}",
+    )
+    assert bad_len.status_code == 400
+
+    async def oversized_stream():
+        chunk = b"x" * (1024 * 1024)
+        for _ in range(6):
+            yield chunk
+
+    streamed = await client.post(
+        "/api/v1/offers/evaluate",
+        headers={"Content-Type": "application/json"},
+        content=oversized_stream(),
+    )
+    assert streamed.status_code == 413

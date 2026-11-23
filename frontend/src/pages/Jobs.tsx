@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react';
+import { toSafeHttpUrl } from '../utils/url';
 import {
   Activity,
   Award,
@@ -1227,14 +1228,21 @@ export function JobsPage() {
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
-                  <a
-                    href={job.source_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-xs text-indigo-400 hover:underline"
-                  >
-                    View Original <ExternalLink className="w-3 h-3" />
-                  </a>
+                  {(() => {
+                    const safeUrl = toSafeHttpUrl(job.source_url);
+                    return safeUrl ? (
+                      <a
+                        href={safeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1 text-xs text-indigo-400 hover:underline"
+                      >
+                        View Original <ExternalLink className="w-3 h-3" />
+                      </a>
+                    ) : (
+                      <span className="text-xs text-slate-600">No valid source link</span>
+                    );
+                  })()}
 
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <button
