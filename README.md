@@ -31,11 +31,11 @@ Built with a **Python-first architecture** (FastAPI, SQLAlchemy 2.0, Alembic, Ce
 
 ## Documentation
 
-- [Architecture Assessment & Specification](file:///c:/Users/adamb/StudioProjects/ai-recruiter/docs/AI_RECRUITER_ARCHITECTURE.md)
-- [Database Schema & ER Design](file:///c:/Users/adamb/StudioProjects/ai-recruiter/docs/AI_RECRUITER_DATABASE_DESIGN.md)
-- [Security Requirements & Threat Model](file:///c:/Users/adamb/StudioProjects/ai-recruiter/docs/AI_RECRUITER_SECURITY_REQUIREMENTS.md)
-- [Phased Implementation Roadmap & Acceptance Criteria](file:///c:/Users/adamb/StudioProjects/ai-recruiter/docs/AI_RECRUITER_DEVELOPMENT_ROADMAP.md)
-- [Current State Audit](file:///c:/Users/adamb/StudioProjects/ai-recruiter/docs/AI_RECRUITER_CURRENT_STATE_AUDIT.md)
+- [Architecture Assessment & Specification](docs/AI_RECRUITER_ARCHITECTURE.md)
+- [Database Schema & ER Design](docs/AI_RECRUITER_DATABASE_DESIGN.md)
+- [Security Requirements & Threat Model](docs/AI_RECRUITER_SECURITY_REQUIREMENTS.md)
+- [Phased Implementation Roadmap & Acceptance Criteria](docs/AI_RECRUITER_DEVELOPMENT_ROADMAP.md)
+- [Current State Audit](docs/AI_RECRUITER_CURRENT_STATE_AUDIT.md)
 
 ---
 
@@ -60,4 +60,4 @@ Built with a **Python-first architecture** (FastAPI, SQLAlchemy 2.0, Alembic, Ce
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](file:///c:/Users/adamb/StudioProjects/ai-recruiter/LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
