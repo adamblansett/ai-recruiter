@@ -61,3 +61,13 @@ Built with a **Python-first architecture** (FastAPI, SQLAlchemy 2.0, Alembic, Ce
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+---
+
+## Production Deployment & Custom Engineering
+
+Need this platform deployed privately in your VPC, integrated with internal systems, or reviewed for production readiness?
+
+- **Architecture Case Study:** [https://adamblansett.com/portfolio/ai-recruiter/](https://adamblansett.com/portfolio/ai-recruiter/)
+- **Related Solution / Service:** [Private Self-Hosted AI Solutions](https://adamblansett.com/solutions/)
+- **Next Steps:** [Book a free 30-minute call](https://adamblansett.com/book/) or start with a fixed-scope [48-Hour Codebase Audit ($2,500)](https://adamblansett.com/services/#codebase-audit). Size your private GPU stack with the [LLM GPU & VRAM Calculator](https://adamblansett.com/tools/llm-gpu-calculator/).
