@@ -57,6 +57,12 @@ class Settings(BaseSettings):
     GOOGLE_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/google/callback"
     GOOGLE_REFRESH_TOKEN: Optional[str] = None
 
+    # HR Platform Offer-to-Onboarding Webhook Handoff
+    HR_PLATFORM_WEBHOOK_URL: str = "http://localhost:8001/api/v1/webhooks/recruiter/offer-accepted"
+    HR_WEBHOOK_HMAC_SECRET: str = "dev-shared-recruiter-webhook-secret-key"
+    HR_PLATFORM_DEFAULT_ORG_ID: str = "11111111-1111-1111-1111-111111111111"
+    HR_WEBHOOK_TIMEOUT_SECONDS: float = 10.0
+
     # Security Configuration
     SECURITY_HEADERS_ENABLED: bool = True
     MAX_REQUEST_BODY_BYTES: int = 5 * 1024 * 1024  # 5 MB
